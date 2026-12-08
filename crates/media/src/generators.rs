@@ -10,10 +10,10 @@
 use std::f32::consts::{PI, TAU};
 use std::sync::Arc;
 
-use filmcraft_color::ColorInfo;
-use filmcraft_frame::{AudioBuffer, VideoFrame};
-use filmcraft_time::{FrameRate, TICKS_PER_SECOND, Tick};
 use rayon::prelude::*;
+use rorn_color::ColorInfo;
+use rorn_frame::{AudioBuffer, VideoFrame};
+use rorn_time::{FrameRate, TICKS_PER_SECOND, Tick};
 use serde::{Deserialize, Serialize};
 
 use crate::digits::{Canvas, draw_text, text_width};

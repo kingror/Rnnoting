@@ -8,7 +8,7 @@
 //! [`BLOCK`] grains, so a span of the clip comes out the same however the timeline is cut into
 //! blocks: playback, scrubbing and export agree sample for sample.
 
-use filmcraft_frame::AudioBuffer;
+use rorn_frame::AudioBuffer;
 
 /// Grain length.
 const GRAIN_SECONDS: f64 = 0.040;

@@ -368,7 +368,7 @@ fn full_size_yuv8_tables_give_the_per_pixel_values_bit_for_bit() {
         seed ^= seed << 5;
         (seed >> 24) as u8
     };
-    let curve = filmcraft_color::DecodeTable::new(0.0, 1.0, 4096, |v| v.max(0.0).powf(2.4));
+    let curve = rorn_color::DecodeTable::new(0.0, 1.0, 4096, |v| v.max(0.0).powf(2.4));
     for chroma in [Chroma::C420, Chroma::C422, Chroma::C444] {
         let (sx, sy) = chroma.shifts();
         let (cw, ch) = (w.div_ceil(1 << sx), h.div_ceil(1 << sy));

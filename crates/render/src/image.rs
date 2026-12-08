@@ -1,7 +1,7 @@
 //! The compositor's working image: premultiplied linear-light RGBA f32, row-major.
 
-use filmcraft_geom::Affine;
 use rayon::prelude::*;
+use rorn_geom::Affine;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Image {
@@ -125,7 +125,7 @@ impl Image {
         }
         let mut out = Image::new(w, h);
         // Destination bounds of the source rect, to skip empty rows/cols.
-        let b = m.bounds(&filmcraft_geom::Rect::new(0.0, 0.0, self.w as f64, self.h as f64));
+        let b = m.bounds(&rorn_geom::Rect::new(0.0, 0.0, self.w as f64, self.h as f64));
         let y0 = (b.y.floor().max(0.0) as usize).min(h);
         let y1 = (b.bottom().ceil().max(0.0) as usize).min(h);
         let x0 = (b.x.floor().max(0.0) as usize).min(w);
@@ -219,7 +219,7 @@ impl Image {
             return Vec::new();
         }
         let mut out = vec![0u8; self.w * self.h * 4];
-        out.par_chunks_mut(self.w * 4).zip(self.px.par_chunks(self.w * 4)).for_each(|(o, s)| filmcraft_frame::linear_premul_to_srgb8(s, o));
+        out.par_chunks_mut(self.w * 4).zip(self.px.par_chunks(self.w * 4)).for_each(|(o, s)| rorn_frame::linear_premul_to_srgb8(s, o));
         out
     }
 
@@ -229,12 +229,12 @@ impl Image {
             return Vec::new();
         }
         let mut out = vec![0u8; self.w * self.h * 4];
-        let lut = filmcraft_color::linear_to_srgb_u8_table();
+        let lut = rorn_color::linear_to_srgb_u8_table();
         out.par_chunks_mut(self.w * 4).zip(self.px.par_chunks(self.w * 4)).for_each(|(o, s)| {
             for (o, s) in o.as_chunks_mut::<4>().0.iter_mut().zip(s.as_chunks::<4>().0) {
-                o[0] = filmcraft_color::linear_to_srgb_u8_in(lut, s[0]);
-                o[1] = filmcraft_color::linear_to_srgb_u8_in(lut, s[1]);
-                o[2] = filmcraft_color::linear_to_srgb_u8_in(lut, s[2]);
+                o[0] = rorn_color::linear_to_srgb_u8_in(lut, s[0]);
+                o[1] = rorn_color::linear_to_srgb_u8_in(lut, s[1]);
+                o[2] = rorn_color::linear_to_srgb_u8_in(lut, s[2]);
                 o[3] = 255;
             }
         });
@@ -251,9 +251,9 @@ impl Image {
         let mut out = vec![0u8; self.w * self.h * 4];
         out.par_chunks_mut(self.w * 4).zip(self.px.par_chunks(self.w * 4)).for_each(|(o, s)| {
             for (o, s) in o.as_chunks_mut::<4>().0.iter_mut().zip(s.as_chunks::<4>().0) {
-                o[0] = filmcraft_color::linear_to_srgb_u8(s[0]);
-                o[1] = filmcraft_color::linear_to_srgb_u8(s[1]);
-                o[2] = filmcraft_color::linear_to_srgb_u8(s[2]);
+                o[0] = rorn_color::linear_to_srgb_u8(s[0]);
+                o[1] = rorn_color::linear_to_srgb_u8(s[1]);
+                o[2] = rorn_color::linear_to_srgb_u8(s[2]);
                 o[3] = (s[3].clamp(0.0, 1.0) * 255.0).round() as u8;
             }
         });

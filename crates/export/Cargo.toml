@@ -1,5 +1,5 @@
 [package]
-name = "filmcraft-export"
+name = "rorn-export"
 description = "Export pipeline: parallel render → encode → mux, presets, progress/cancel"
 version.workspace = true
 edition.workspace = true
@@ -10,23 +10,23 @@ rust-version.workspace = true
 workspace = true
 
 [dependencies]
-filmcraft-time = { workspace = true }
-filmcraft-frame = { workspace = true }
-filmcraft-color = { workspace = true }
-filmcraft-media = { workspace = true }
-filmcraft-project = { workspace = true }
-filmcraft-render = { workspace = true }
-filmcraft-audio-dsp = { workspace = true }
-filmcraft-geom = { workspace = true }
-filmcraft-text = { workspace = true }
-filmcraft-isobmff = { workspace = true }
-filmcraft-prores = { workspace = true }
-filmcraft-dnx = { workspace = true }
-filmcraft-apv = { workspace = true }
-filmcraft-mxf = { workspace = true }
-filmcraft-aac = { workspace = true }
-filmcraft-flac = { workspace = true }
-filmcraft-h264enc = { workspace = true }
+rorn-time = { workspace = true }
+rorn-frame = { workspace = true }
+rorn-color = { workspace = true }
+rorn-media = { workspace = true }
+rorn-project = { workspace = true }
+rorn-render = { workspace = true }
+rorn-audio-dsp = { workspace = true }
+rorn-geom = { workspace = true }
+rorn-text = { workspace = true }
+rorn-isobmff = { workspace = true }
+rorn-prores = { workspace = true }
+rorn-dnx = { workspace = true }
+rorn-apv = { workspace = true }
+rorn-mxf = { workspace = true }
+rorn-aac = { workspace = true }
+rorn-flac = { workspace = true }
+rorn-h264enc = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
@@ -35,5 +35,5 @@ web-time = "1"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "tiff", "bmp"] }
 
 [dev-dependencies]
-filmcraft-testkit = { workspace = true }
-filmcraft-codecs = { workspace = true }
+rorn-testkit = { workspace = true }
+rorn-codecs = { workspace = true }

@@ -1,5 +1,5 @@
-FilmCraft app icon (filmcraft.svg and every file derived from it in this directory:
-filmcraft-small.svg, filmcraft-1024.png, filmcraft-macos-512.png, filmcraft.icns, filmcraft.ico,
+FilmCraft app icon (rorn.svg and every file derived from it in this directory:
+rorn-small.svg, rorn-1024.png, rorn-macos-512.png, rorn.icns, rorn.ico,
 hicolor/, and apps/filmcraft-web/web/favicon.png).
 
 Original artwork made for this project by the FilmCraft owner (Brandon Thomas) in ArtCraft, then

@@ -1,20 +1,20 @@
 //! Test helpers: building projects and comparing edit structure.
 #![allow(dead_code)]
 
-use filmcraft_interchange::{ExportOptions, Format, Imported, Report, export, import};
-use filmcraft_media::{Generator, MediaKind};
-use filmcraft_project::{
+use rorn_interchange::{ExportOptions, Format, Imported, Report, export, import};
+use rorn_media::{Generator, MediaKind};
+use rorn_project::{
     ClipId, ItemId, ItemKind, Label, MediaClip, MediaRef, Project, SequenceSettings, TrackKind, Transition, TransitionAlign, TransitionId, find_effect,
 };
-use filmcraft_time::{FrameRate, Tick, TimeRange};
+use rorn_time::{FrameRate, Tick, TimeRange};
 use std::ops::Range;
 
-pub fn media_info(name: &str, video: bool, audio: bool, rate: FrameRate, secs: i64) -> filmcraft_media::MediaInfo {
-    filmcraft_media::MediaInfo {
+pub fn media_info(name: &str, video: bool, audio: bool, rate: FrameRate, secs: i64) -> rorn_media::MediaInfo {
+    rorn_media::MediaInfo {
         name: name.into(),
         kind: if video { MediaKind::Movie } else { MediaKind::AudioOnly },
-        duration: Tick(secs * filmcraft_time::TICKS_PER_SECOND),
-        video: video.then(|| filmcraft_media::VideoStreamInfo {
+        duration: Tick(secs * rorn_time::TICKS_PER_SECOND),
+        video: video.then(|| rorn_media::VideoStreamInfo {
             width: 1920,
             height: 1080,
             frame_rate: rate,
@@ -27,7 +27,7 @@ pub fn media_info(name: &str, video: bool, audio: bool, rate: FrameRate, secs: i
             hdr: None,
         }),
         audio_streams: audio
-            .then(|| filmcraft_media::AudioStreamInfo { sample_rate: 48_000, channels: 2, codec: "aac".into(), bits_per_sample: None })
+            .then(|| rorn_media::AudioStreamInfo { sample_rate: 48_000, channels: 2, codec: "aac".into(), bits_per_sample: None })
             .into_iter()
             .collect(),
         container: "mp4".into(),

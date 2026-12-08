@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/aac", "crates/ac3", "crates/apv", "crates/audio-dsp", "crates/av1", "crates/avi", "crates/bitstream", "crates/captions", "crates/cfb", "crates/codecs", "crates/color", "crates/dng", "crates/dnx", "crates/edit", "crates/engine", "crates/export", "crates/flac", "crates/format", "crates/frame", "crates/geom", "crates/h264", "crates/h264enc", "crates/hevc", "crates/interchange", "crates/isobmff", "crates/matroska", "crates/media", "crates/mpa", "crates/mpeg2v", "crates/mpegts", "crates/mxf", "crates/ogg", "crates/opus", "crates/project", "crates/prores", "crates/render", "crates/scopes", "crates/speech", "crates/testkit", "crates/text", "crates/time", "crates/tts-text", "crates/tts", "crates/vp8", "crates/vp9", "apps/filmcraft-android", "apps/filmcraft-android/bindgen"]
+members = ["crates/aac", "crates/ac3", "crates/apv", "crates/audio-dsp", "crates/av1", "crates/avi", "crates/bitstream", "crates/captions", "crates/cfb", "crates/codecs", "crates/color", "crates/dng", "crates/dnx", "crates/edit", "crates/engine", "crates/export", "crates/flac", "crates/format", "crates/frame", "crates/geom", "crates/h264", "crates/h264enc", "crates/hevc", "crates/interchange", "crates/isobmff", "crates/matroska", "crates/media", "crates/mpa", "crates/mpeg2v", "crates/mpegts", "crates/mxf", "crates/ogg", "crates/opus", "crates/project", "crates/prores", "crates/render", "crates/scopes", "crates/speech", "crates/testkit", "crates/text", "crates/time", "crates/tts-text", "crates/tts", "crates/vp8", "crates/vp9", "apps/rorn-android", "apps/rorn-android/bindgen"]
 
 [workspace.package]
 version = "0.13.0"
@@ -11,55 +11,55 @@ repository = "https://github.com/storytold/filmcraft"
 
 [workspace.dependencies]
 # internal
-filmcraft-time = { path = "crates/time" }
-filmcraft-geom = { path = "crates/geom" }
-filmcraft-color = { path = "crates/color" }
-filmcraft-bitstream = { path = "crates/bitstream" }
-filmcraft-isobmff = { path = "crates/isobmff" }
-filmcraft-avi = { path = "crates/avi" }
-filmcraft-matroska = { path = "crates/matroska" }
-filmcraft-mxf = { path = "crates/mxf" }
-filmcraft-cfb = { path = "crates/cfb" }
-filmcraft-mpegts = { path = "crates/mpegts" }
-filmcraft-mpeg2v = { path = "crates/mpeg2v" }
-filmcraft-ac3 = { path = "crates/ac3" }
-filmcraft-mpa = { path = "crates/mpa" }
-filmcraft-ogg = { path = "crates/ogg" }
-filmcraft-h264 = { path = "crates/h264" }
-filmcraft-hevc = { path = "crates/hevc" }
-filmcraft-vp8 = { path = "crates/vp8" }
-filmcraft-vp9 = { path = "crates/vp9" }
-filmcraft-prores = { path = "crates/prores" }
-filmcraft-dnx = { path = "crates/dnx" }
-filmcraft-apv = { path = "crates/apv" }
-filmcraft-dng = { path = "crates/dng" }
-filmcraft-av1 = { path = "crates/av1" }
-filmcraft-aac = { path = "crates/aac" }
-filmcraft-flac = { path = "crates/flac" }
-filmcraft-opus = { path = "crates/opus" }
-filmcraft-h264enc = { path = "crates/h264enc" }
-filmcraft-audio-dsp = { path = "crates/audio-dsp" }
-filmcraft-frame = { path = "crates/frame" }
-filmcraft-media = { path = "crates/media" }
-filmcraft-codecs = { path = "crates/codecs" }
-filmcraft-project = { path = "crates/project" }
-filmcraft-edit = { path = "crates/edit" }
-filmcraft-interchange = { path = "crates/interchange" }
-filmcraft-text = { path = "crates/text" }
-filmcraft-captions = { path = "crates/captions" }
-filmcraft-speech = { path = "crates/speech" }
-filmcraft-tts = { path = "crates/tts" }
-filmcraft-tts-text = { path = "crates/tts-text" }
-filmcraft-render = { path = "crates/render" }
-filmcraft-gpu = { path = "crates/gpu" }
-filmcraft-scopes = { path = "crates/scopes" }
-filmcraft-export = { path = "crates/export" }
-filmcraft-format = { path = "crates/format" }
-filmcraft-engine = { path = "crates/engine" }
-filmcraft-ui-egui = { path = "crates/ui-egui" }
-filmcraft-automation = { path = "crates/automation" }
-filmcraft-platform = { path = "crates/platform" }
-filmcraft-testkit = { path = "crates/testkit" }
+rorn-time = { path = "crates/time" }
+rorn-geom = { path = "crates/geom" }
+rorn-color = { path = "crates/color" }
+rorn-bitstream = { path = "crates/bitstream" }
+rorn-isobmff = { path = "crates/isobmff" }
+rorn-avi = { path = "crates/avi" }
+rorn-matroska = { path = "crates/matroska" }
+rorn-mxf = { path = "crates/mxf" }
+rorn-cfb = { path = "crates/cfb" }
+rorn-mpegts = { path = "crates/mpegts" }
+rorn-mpeg2v = { path = "crates/mpeg2v" }
+rorn-ac3 = { path = "crates/ac3" }
+rorn-mpa = { path = "crates/mpa" }
+rorn-ogg = { path = "crates/ogg" }
+rorn-h264 = { path = "crates/h264" }
+rorn-hevc = { path = "crates/hevc" }
+rorn-vp8 = { path = "crates/vp8" }
+rorn-vp9 = { path = "crates/vp9" }
+rorn-prores = { path = "crates/prores" }
+rorn-dnx = { path = "crates/dnx" }
+rorn-apv = { path = "crates/apv" }
+rorn-dng = { path = "crates/dng" }
+rorn-av1 = { path = "crates/av1" }
+rorn-aac = { path = "crates/aac" }
+rorn-flac = { path = "crates/flac" }
+rorn-opus = { path = "crates/opus" }
+rorn-h264enc = { path = "crates/h264enc" }
+rorn-audio-dsp = { path = "crates/audio-dsp" }
+rorn-frame = { path = "crates/frame" }
+rorn-media = { path = "crates/media" }
+rorn-codecs = { path = "crates/codecs" }
+rorn-project = { path = "crates/project" }
+rorn-edit = { path = "crates/edit" }
+rorn-interchange = { path = "crates/interchange" }
+rorn-text = { path = "crates/text" }
+rorn-captions = { path = "crates/captions" }
+rorn-speech = { path = "crates/speech" }
+rorn-tts = { path = "crates/tts" }
+rorn-tts-text = { path = "crates/tts-text" }
+rorn-render = { path = "crates/render" }
+rorn-gpu = { path = "crates/gpu" }
+rorn-scopes = { path = "crates/scopes" }
+rorn-export = { path = "crates/export" }
+rorn-format = { path = "crates/format" }
+rorn-engine = { path = "crates/engine" }
+rorn-ui-egui = { path = "crates/ui-egui" }
+rorn-automation = { path = "crates/automation" }
+rorn-platform = { path = "crates/platform" }
+rorn-testkit = { path = "crates/testkit" }
 
 # foundation
 thiserror = "2"
@@ -78,7 +78,7 @@ craft-media = { version = "0.1.0", git = "https://github.com/storytold/craft-lib
 # Shared frontend components; keep this dependency above the engine boundary.
 craft-ui = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "92d392cff132eaf53e13afff77f38b5c11b73aa0", features = ["serde", "native-windows"] }
 # egui 0.37: bundled fonts are opt-in, and the monochrome symbol/emoji faces moved to their own
-# feature. FilmCraft paints ✔ ✓ ✖ ⚡ ⚠ ⚙ ♪ ☑ in panel chrome, so both features are part of the
+# feature. RORN paints ✔ ✓ ✖ ⚡ ⚠ ⚙ ♪ ☑ in panel chrome, so both features are part of the
 # production font policy (system_fonts stays off).
 egui = { version = "0.37", features = ["default_fonts", "monochrome_emoji_fonts"] }
 eframe = { version = "0.37", default-features = false }
@@ -109,50 +109,50 @@ opt-level = 1
 debug = "line-tables-only"
 
 # Codec hot loops: debug-build tests (RFC/oracle vectors) are minutes slower below opt-level 3.
-[profile.dev.package.filmcraft-h264]
+[profile.dev.package.rorn-h264]
 opt-level = 3
 
-[profile.dev.package.filmcraft-h264enc]
+[profile.dev.package.rorn-h264enc]
 opt-level = 3
 
-[profile.dev.package.filmcraft-hevc]
+[profile.dev.package.rorn-hevc]
 opt-level = 3
 
-[profile.dev.package.filmcraft-prores]
+[profile.dev.package.rorn-prores]
 opt-level = 3
 
-[profile.dev.package.filmcraft-dnx]
+[profile.dev.package.rorn-dnx]
 opt-level = 3
 
-[profile.dev.package.filmcraft-apv]
+[profile.dev.package.rorn-apv]
 opt-level = 3
 
-[profile.dev.package.filmcraft-dng]
+[profile.dev.package.rorn-dng]
 opt-level = 3
 
-[profile.dev.package.filmcraft-av1]
+[profile.dev.package.rorn-av1]
 opt-level = 3
 
-[profile.dev.package.filmcraft-aac]
+[profile.dev.package.rorn-aac]
 opt-level = 3
 
-[profile.dev.package.filmcraft-flac]
+[profile.dev.package.rorn-flac]
 opt-level = 3
 
 # Audio effects: realtime-factor tests and long convolution / spectral runs.
-[profile.dev.package.filmcraft-audio-dsp]
+[profile.dev.package.rorn-audio-dsp]
 opt-level = 3
 
-[profile.dev.package.filmcraft-mxf]
+[profile.dev.package.rorn-mxf]
 opt-level = 3
 
-[profile.dev.package.filmcraft-opus]
+[profile.dev.package.rorn-opus]
 opt-level = 3
 
-[profile.dev.package.filmcraft-vp8]
+[profile.dev.package.rorn-vp8]
 opt-level = 3
 
-[profile.dev.package.filmcraft-vp9]
+[profile.dev.package.rorn-vp9]
 opt-level = 3
 
 [profile.release]

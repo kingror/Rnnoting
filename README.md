@@ -1,11 +1,7 @@
-<p align="center">
-  <img src="assets/app-icon/filmcraft-1024.png" alt="FilmCraft's app icon" width="128">
-</p>
-
-<h1 align="center">FilmCraft for Android</h1>
+<h1 align="center">RORN for Android</h1>
 
 <p align="center">
-  <b>FilmCraft-android is an open-source reimplementation of the Adobe Premiere Android app, created using the same Rust engine, <a href="https://github.com/storytold/filmcraft">FilmCraft</a>, as the desktop app, and built with a Kotlin/Jetpack Compose UI framework.</b><br>
+  <b>RORN is an open-source Android video editor built with Kotlin/Jetpack Compose and the <a href="https://github.com/storytold/filmcraft">upstream FilmCraft</a> Rust engine.</b><br>
   Many credits to the original maintainers, <a href="https://github.com/storytold">storytold</a>.
 </p>
 
@@ -89,7 +85,7 @@
 <table align="center">
 <tr>
 <td align="center"><img src="docs/images/captions.png" alt="Captions made on the phone: The quick brown fox jumps over the lazy dog. along the bottom of the frame, and the Captions panel with the spoken language, the speech model (Faster or More accurate), Make captions again, size, position and box" width="250"></td>
-<td align="center"><img src="docs/images/speech.png" alt="The Text to speech panel: Welcome to my first FilmCraft edit., the voices Basic Female, Basic Male and Natural voices, Pace and Pitch sliders, Listen and Add" width="250"></td>
+<td align="center"><img src="docs/images/speech.png" alt="The Text to speech panel: Welcome to my first RORN edit., the voices Basic Female, Basic Male and Natural voices, Pace and Pitch sliders, Listen and Add" width="250"></td>
 </tr>
 <tr>
 <td align="center"><sub>Captions, made on the phone</sub></td>
@@ -126,15 +122,15 @@
 
 ## Planned features
 
-FilmCraft for Android is in beta.
+RORN for Android is in beta.
 
 | Area | Status |
 |---|---|
 | Projects from the photo library, files or blank; open shared videos; autosave; rename, duplicate, delete | ✅ |
-| The timeline: trim, move, reorder, split, delete, duplicate, replace, undo and redo; pinch to zoom | ✅ |
+| The timeline: independent video/audio lanes, trim, move, reorder, split, delete, duplicate, replace, undo and redo; pinch to zoom | ✅ |
 | Speed (0.1–10×, the sound keeps its pitch), freeze frame, volume, fades, extract audio, voiceover | ✅ |
 | 31 filters, 23 effects, opacity, mirror and flip; move, scale and turn on the preview | ✅ |
-| 50 transitions, intro and outro, apply to all | ✅ |
+| 50 transitions on video tracks, intros and outros, apply to all on a track | ✅ |
 | Text: presets, the phone's fonts, colours and layout | ✅ |
 | Captions made on the phone (Whisper, downloaded once when you ask), edited and burned in | ✅ |
 | Text to speech: two built-in voices and nine natural voices (Kokoro, downloaded once when you ask) | ✅ |
@@ -142,7 +138,7 @@ FilmCraft for Android is in beta.
 | Export at 720p, 1080p or 4K, 24 to 60 fps, saved to Movies and shared | ✅ |
 | Upright and sideways layouts | ✅ |
 | Stock music, templates | ⬜ |
-| Generative AI, cloud storage, accounts | 🚫 FilmCraft is a local app |
+| Generative AI, cloud storage, accounts | 🚫 RORN is a local app |
 
 <sub>✅ works today · 🚧 in progress · ⬜ not started · 🚫 not planned</sub>
 
@@ -153,7 +149,7 @@ FilmCraft for Android is in beta.
 
 * Clone this repository
 * Make sure you have at least 4 GB of free disk space
-* enter `apps/filmcraft-android/android` and run `./gradlew assembleRelease`, or open that folder in Android Studio and press Run.
+* enter `apps/rorn-android/android` and run `./gradlew assembleRelease`, or open that folder in Android Studio and press Run.
 
 Build time dependencies:
 
@@ -174,7 +170,7 @@ Build time dependencies:
 
 ## License
 
-[MIT](LICENSE-MIT) OR [Apache-2.0](LICENSE-APACHE), at your option. FilmCraft for Android is not affiliated with Adobe;
+[MIT](LICENSE-MIT) OR [Apache-2.0](LICENSE-APACHE), at your option. RORN for Android is not affiliated with Adobe;
 Premiere is a trademark of Adobe Inc.
 
 <br>

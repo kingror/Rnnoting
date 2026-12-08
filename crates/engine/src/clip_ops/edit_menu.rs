@@ -92,11 +92,8 @@ pub(super) fn consolidate_duplicates(s: &mut Session, _: &Value) -> Result<Value
     let mut groups: BTreeMap<String, Vec<ItemId>> = BTreeMap::new();
     for it in s.project.items.values() {
         if let ItemKind::Media(m) = &it.kind {
-            let generator_rate = if matches!(&m.media, MediaRef::Generator(filmcraft_media::Generator::CountingLeader)) {
-                m.info.video.as_ref().map(|v| v.frame_rate)
-            } else {
-                None
-            };
+            let generator_rate =
+                if matches!(&m.media, MediaRef::Generator(rorn_media::Generator::CountingLeader)) { m.info.video.as_ref().map(|v| v.frame_rate) } else { None };
             let shape = (m.info.video.is_some(), m.info.has_audio(), m.info.duration, generator_rate);
             let key = serde_json::to_string(&(&m.media, &m.interpret, m.offline, shape)).unwrap_or_default();
             groups.entry(key).or_default().push(it.id);
@@ -194,11 +191,11 @@ fn attr_sel(p: &Value) -> AttrSel {
     AttrSel { intrinsic, effects }
 }
 
-fn is_standard(e: &filmcraft_project::EffectInstance) -> bool {
-    e.def().is_some_and(|d| !d.intrinsic) && !filmcraft_project::graphic::is_layer(e) && !e.essential
+fn is_standard(e: &rorn_project::EffectInstance) -> bool {
+    e.def().is_some_and(|d| !d.intrinsic) && !rorn_project::graphic::is_layer(e) && !e.essential
 }
 
-fn wants_effect(sel: &AttrSel, e: &filmcraft_project::EffectInstance) -> bool {
+fn wants_effect(sel: &AttrSel, e: &rorn_project::EffectInstance) -> bool {
     sel.effects.as_ref().is_none_or(|ids| ids.contains(&e.effect))
 }
 
@@ -245,7 +242,7 @@ pub(super) fn remove_attributes(s: &mut Session, p: &Value) -> Result<Value> {
     let seq = s.active_sequence().ok_or(EngineError::NoSequence)?;
     let frame = (seq.settings.width, seq.settings.height);
     let sizes: BTreeMap<ClipId, (u32, u32)> =
-        targets.iter().filter_map(|c| seq.find_item(*c).map(|(_, i)| (*c, filmcraft_render::source_size(&s.project, i.item).unwrap_or(frame)))).collect();
+        targets.iter().filter_map(|c| seq.find_item(*c).map(|(_, i)| (*c, rorn_render::source_size(&s.project, i.item).unwrap_or(frame)))).collect();
     let n = s.edit_sequence("Remove Attributes", |q, _, _| {
         let mut n = 0;
         for c in &targets {
@@ -256,7 +253,7 @@ pub(super) fn remove_attributes(s: &mut Session, p: &Value) -> Result<Value> {
                     && let Some(def) = slot.def()
                 {
                     let mut fresh = def.instance();
-                    filmcraft_project::resolve_auto_points(&mut fresh, frame, sizes.get(c).copied().unwrap_or(frame));
+                    rorn_project::resolve_auto_points(&mut fresh, frame, sizes.get(c).copied().unwrap_or(frame));
                     *slot = fresh;
                 }
             }

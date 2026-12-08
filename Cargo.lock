@@ -838,572 +838,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "28dea519a9695b9977216879a3ebfddf92f1c08c05d984f8996aecd6ecdc811d"
 
 [[package]]
-name = "filmcraft-aac"
-version = "0.13.0"
-dependencies = [
- "filmcraft-bitstream",
- "filmcraft-testkit",
- "rayon",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "filmcraft-ac3"
-version = "0.13.0"
-dependencies = [
- "filmcraft-testkit",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "filmcraft-android"
-version = "0.13.0"
-dependencies = [
- "android_logger",
- "filmcraft-edit",
- "filmcraft-engine",
- "filmcraft-frame",
- "filmcraft-geom",
- "filmcraft-media",
- "filmcraft-project",
- "filmcraft-render",
- "filmcraft-speech",
- "filmcraft-text",
- "filmcraft-time",
- "filmcraft-tts",
- "log",
- "serde_json",
- "thiserror 2.0.21",
- "uniffi",
-]
-
-[[package]]
-name = "filmcraft-android-bindgen"
-version = "0.13.0"
-dependencies = [
- "uniffi",
-]
-
-[[package]]
-name = "filmcraft-apv"
-version = "0.13.0"
-dependencies = [
- "filmcraft-bitstream",
- "filmcraft-testkit",
- "rayon",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "filmcraft-audio-dsp"
-version = "0.13.0"
-dependencies = [
- "filmcraft-testkit",
-]
-
-[[package]]
-name = "filmcraft-av1"
-version = "0.13.0"
-dependencies = [
- "filmcraft-bitstream",
- "filmcraft-testkit",
- "rayon",
- "rustix",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "filmcraft-avi"
-version = "0.13.0"
-dependencies = [
- "filmcraft-testkit",
-]
-
-[[package]]
-name = "filmcraft-bitstream"
-version = "0.13.0"
-dependencies = [
- "craft-media",
-]
-
-[[package]]
-name = "filmcraft-captions"
-version = "0.13.0"
-dependencies = [
- "filmcraft-color",
- "filmcraft-project",
- "filmcraft-text",
- "filmcraft-time",
- "proptest",
- "roxmltree",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "filmcraft-cfb"
-version = "0.13.0"
-
-[[package]]
-name = "filmcraft-codecs"
-version = "0.13.0"
-dependencies = [
- "filmcraft-aac",
- "filmcraft-ac3",
- "filmcraft-apv",
- "filmcraft-av1",
- "filmcraft-avi",
- "filmcraft-bitstream",
- "filmcraft-color",
- "filmcraft-dnx",
- "filmcraft-frame",
- "filmcraft-h264",
- "filmcraft-hevc",
- "filmcraft-isobmff",
- "filmcraft-matroska",
- "filmcraft-media",
- "filmcraft-mpa",
- "filmcraft-mpeg2v",
- "filmcraft-mpegts",
- "filmcraft-mxf",
- "filmcraft-ogg",
- "filmcraft-opus",
- "filmcraft-prores",
- "filmcraft-testkit",
- "filmcraft-time",
- "filmcraft-vp8",
- "filmcraft-vp9",
- "image",
- "log",
- "rayon",
- "serde_json",
- "symphonia",
- "thiserror 2.0.21",
- "web-time",
-]
-
-[[package]]
-name = "filmcraft-color"
-version = "0.13.0"
-dependencies = [
- "proptest",
- "serde",
-]
-
-[[package]]
-name = "filmcraft-dng"
-version = "0.13.0"
-dependencies = [
- "filmcraft-dng",
- "rayon",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "filmcraft-dnx"
-version = "0.13.0"
-dependencies = [
- "filmcraft-bitstream",
- "filmcraft-testkit",
- "rayon",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "filmcraft-edit"
-version = "0.13.0"
-dependencies = [
- "filmcraft-geom",
- "filmcraft-media",
- "filmcraft-project",
- "filmcraft-time",
- "proptest",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "filmcraft-engine"
-version = "0.13.0"
-dependencies = [
- "chrono",
- "craft-docpath",
- "filmcraft-audio-dsp",
- "filmcraft-captions",
- "filmcraft-codecs",
- "filmcraft-color",
- "filmcraft-dng",
- "filmcraft-edit",
- "filmcraft-export",
- "filmcraft-format",
- "filmcraft-frame",
- "filmcraft-geom",
- "filmcraft-interchange",
- "filmcraft-isobmff",
- "filmcraft-media",
- "filmcraft-mxf",
- "filmcraft-project",
- "filmcraft-render",
- "filmcraft-scopes",
- "filmcraft-speech",
- "filmcraft-testkit",
- "filmcraft-text",
- "filmcraft-time",
- "filmcraft-tts",
- "image",
- "log",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "web-time",
-]
-
-[[package]]
-name = "filmcraft-export"
-version = "0.13.0"
-dependencies = [
- "filmcraft-aac",
- "filmcraft-apv",
- "filmcraft-audio-dsp",
- "filmcraft-codecs",
- "filmcraft-color",
- "filmcraft-dnx",
- "filmcraft-flac",
- "filmcraft-frame",
- "filmcraft-geom",
- "filmcraft-h264enc",
- "filmcraft-isobmff",
- "filmcraft-media",
- "filmcraft-mxf",
- "filmcraft-project",
- "filmcraft-prores",
- "filmcraft-render",
- "filmcraft-testkit",
- "filmcraft-text",
- "filmcraft-time",
- "image",
- "rayon",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "web-time",
-]
-
-[[package]]
-name = "filmcraft-flac"
-version = "0.13.0"
-dependencies = [
- "filmcraft-bitstream",
- "filmcraft-testkit",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "filmcraft-format"
-version = "0.13.0"
-dependencies = [
- "chrono",
- "filmcraft-media",
- "filmcraft-project",
- "filmcraft-time",
- "log",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "filmcraft-frame"
-version = "0.13.0"
-dependencies = [
- "filmcraft-color",
- "filmcraft-time",
- "rayon",
- "serde",
-]
-
-[[package]]
-name = "filmcraft-geom"
-version = "0.13.0"
-dependencies = [
- "proptest",
- "serde",
-]
-
-[[package]]
-name = "filmcraft-h264"
-version = "0.13.0"
-dependencies = [
- "filmcraft-bitstream",
- "filmcraft-testkit",
- "rayon",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "filmcraft-h264enc"
-version = "0.13.0"
-dependencies = [
- "filmcraft-bitstream",
- "filmcraft-testkit",
- "rayon",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "filmcraft-hevc"
-version = "0.13.0"
-dependencies = [
- "filmcraft-bitstream",
- "filmcraft-testkit",
- "rayon",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "filmcraft-interchange"
-version = "0.13.0"
-dependencies = [
- "filmcraft-cfb",
- "filmcraft-color",
- "filmcraft-geom",
- "filmcraft-media",
- "filmcraft-project",
- "filmcraft-time",
- "proptest",
- "roxmltree",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "filmcraft-isobmff"
-version = "0.13.0"
-dependencies = [
- "craft-media",
- "filmcraft-testkit",
- "proptest",
- "serde_json",
-]
-
-[[package]]
-name = "filmcraft-matroska"
-version = "0.13.0"
-dependencies = [
- "craft-media",
- "filmcraft-testkit",
- "serde_json",
-]
-
-[[package]]
-name = "filmcraft-media"
-version = "0.13.0"
-dependencies = [
- "filmcraft-color",
- "filmcraft-dng",
- "filmcraft-frame",
- "filmcraft-testkit",
- "filmcraft-time",
- "image",
- "png",
- "rayon",
- "serde",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "filmcraft-mpa"
-version = "0.13.0"
-dependencies = [
- "filmcraft-bitstream",
- "filmcraft-testkit",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "filmcraft-mpeg2v"
-version = "0.13.0"
-dependencies = [
- "filmcraft-testkit",
- "rayon",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "filmcraft-mpegts"
-version = "0.13.0"
-dependencies = [
- "filmcraft-testkit",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "filmcraft-mxf"
-version = "0.13.0"
-dependencies = [
- "chrono",
- "filmcraft-testkit",
-]
-
-[[package]]
-name = "filmcraft-ogg"
-version = "0.13.0"
-dependencies = [
- "filmcraft-testkit",
-]
-
-[[package]]
-name = "filmcraft-opus"
-version = "0.13.0"
-dependencies = [
- "filmcraft-testkit",
-]
-
-[[package]]
-name = "filmcraft-project"
-version = "0.13.0"
-dependencies = [
- "filmcraft-color",
- "filmcraft-geom",
- "filmcraft-media",
- "filmcraft-time",
- "proptest",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "filmcraft-prores"
-version = "0.13.0"
-dependencies = [
- "filmcraft-bitstream",
- "filmcraft-testkit",
- "rayon",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "filmcraft-render"
-version = "0.13.0"
-dependencies = [
- "filmcraft-audio-dsp",
- "filmcraft-captions",
- "filmcraft-color",
- "filmcraft-frame",
- "filmcraft-geom",
- "filmcraft-media",
- "filmcraft-project",
- "filmcraft-text",
- "filmcraft-time",
- "image",
- "rayon",
- "rustix",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "filmcraft-scopes"
-version = "0.13.0"
-dependencies = [
- "filmcraft-color",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "filmcraft-speech"
-version = "0.13.0"
-dependencies = [
- "candle-core",
- "candle-nn",
- "filmcraft-project",
- "filmcraft-time",
- "rayon",
- "rustls",
- "rustls-rustcrypto",
- "serde",
- "serde_json",
- "sha2",
- "tempfile",
- "thiserror 2.0.21",
- "ureq",
-]
-
-[[package]]
-name = "filmcraft-testkit"
-version = "0.13.0"
-dependencies = [
- "chrono",
- "png",
- "tempfile",
-]
-
-[[package]]
-name = "filmcraft-text"
-version = "0.13.0"
-dependencies = [
- "filmcraft-color",
- "harfrust",
- "skrifa",
- "tempfile",
- "unicode-bidi",
- "unicode-linebreak",
- "unicode-segmentation",
-]
-
-[[package]]
-name = "filmcraft-time"
-version = "0.13.0"
-dependencies = [
- "proptest",
- "serde",
-]
-
-[[package]]
-name = "filmcraft-tts"
-version = "0.13.0"
-dependencies = [
- "candle-core",
- "candle-nn",
- "filmcraft-audio-dsp",
- "filmcraft-tts-text",
- "serde",
- "serde_json",
- "sha2",
- "thiserror 2.0.21",
- "zip",
-]
-
-[[package]]
-name = "filmcraft-tts-text"
-version = "0.13.0"
-dependencies = [
- "serde",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "filmcraft-vp8"
-version = "0.13.0"
-dependencies = [
- "filmcraft-testkit",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "filmcraft-vp9"
-version = "0.13.0"
-dependencies = [
- "filmcraft-bitstream",
- "filmcraft-testkit",
- "rayon",
- "thiserror 2.0.21",
-]
-
-[[package]]
 name = "find-msvc-tools"
 version = "0.1.14"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2501,6 +1935,572 @@ dependencies = [
  "libc",
  "untrusted",
  "windows-sys 0.52.0",
+]
+
+[[package]]
+name = "rorn-aac"
+version = "0.13.0"
+dependencies = [
+ "rayon",
+ "rorn-bitstream",
+ "rorn-testkit",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "rorn-ac3"
+version = "0.13.0"
+dependencies = [
+ "rorn-testkit",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "rorn-android"
+version = "0.13.0"
+dependencies = [
+ "android_logger",
+ "log",
+ "rorn-edit",
+ "rorn-engine",
+ "rorn-frame",
+ "rorn-geom",
+ "rorn-media",
+ "rorn-project",
+ "rorn-render",
+ "rorn-speech",
+ "rorn-text",
+ "rorn-time",
+ "rorn-tts",
+ "serde_json",
+ "thiserror 2.0.21",
+ "uniffi",
+]
+
+[[package]]
+name = "rorn-android-bindgen"
+version = "0.13.0"
+dependencies = [
+ "uniffi",
+]
+
+[[package]]
+name = "rorn-apv"
+version = "0.13.0"
+dependencies = [
+ "rayon",
+ "rorn-bitstream",
+ "rorn-testkit",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "rorn-audio-dsp"
+version = "0.13.0"
+dependencies = [
+ "rorn-testkit",
+]
+
+[[package]]
+name = "rorn-av1"
+version = "0.13.0"
+dependencies = [
+ "rayon",
+ "rorn-bitstream",
+ "rorn-testkit",
+ "rustix",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "rorn-avi"
+version = "0.13.0"
+dependencies = [
+ "rorn-testkit",
+]
+
+[[package]]
+name = "rorn-bitstream"
+version = "0.13.0"
+dependencies = [
+ "craft-media",
+]
+
+[[package]]
+name = "rorn-captions"
+version = "0.13.0"
+dependencies = [
+ "proptest",
+ "rorn-color",
+ "rorn-project",
+ "rorn-text",
+ "rorn-time",
+ "roxmltree",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "rorn-cfb"
+version = "0.13.0"
+
+[[package]]
+name = "rorn-codecs"
+version = "0.13.0"
+dependencies = [
+ "image",
+ "log",
+ "rayon",
+ "rorn-aac",
+ "rorn-ac3",
+ "rorn-apv",
+ "rorn-av1",
+ "rorn-avi",
+ "rorn-bitstream",
+ "rorn-color",
+ "rorn-dnx",
+ "rorn-frame",
+ "rorn-h264",
+ "rorn-hevc",
+ "rorn-isobmff",
+ "rorn-matroska",
+ "rorn-media",
+ "rorn-mpa",
+ "rorn-mpeg2v",
+ "rorn-mpegts",
+ "rorn-mxf",
+ "rorn-ogg",
+ "rorn-opus",
+ "rorn-prores",
+ "rorn-testkit",
+ "rorn-time",
+ "rorn-vp8",
+ "rorn-vp9",
+ "serde_json",
+ "symphonia",
+ "thiserror 2.0.21",
+ "web-time",
+]
+
+[[package]]
+name = "rorn-color"
+version = "0.13.0"
+dependencies = [
+ "proptest",
+ "serde",
+]
+
+[[package]]
+name = "rorn-dng"
+version = "0.13.0"
+dependencies = [
+ "rayon",
+ "rorn-dng",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "rorn-dnx"
+version = "0.13.0"
+dependencies = [
+ "rayon",
+ "rorn-bitstream",
+ "rorn-testkit",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "rorn-edit"
+version = "0.13.0"
+dependencies = [
+ "proptest",
+ "rorn-geom",
+ "rorn-media",
+ "rorn-project",
+ "rorn-time",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "rorn-engine"
+version = "0.13.0"
+dependencies = [
+ "chrono",
+ "craft-docpath",
+ "image",
+ "log",
+ "rorn-audio-dsp",
+ "rorn-captions",
+ "rorn-codecs",
+ "rorn-color",
+ "rorn-dng",
+ "rorn-edit",
+ "rorn-export",
+ "rorn-format",
+ "rorn-frame",
+ "rorn-geom",
+ "rorn-interchange",
+ "rorn-isobmff",
+ "rorn-media",
+ "rorn-mxf",
+ "rorn-project",
+ "rorn-render",
+ "rorn-scopes",
+ "rorn-speech",
+ "rorn-testkit",
+ "rorn-text",
+ "rorn-time",
+ "rorn-tts",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "web-time",
+]
+
+[[package]]
+name = "rorn-export"
+version = "0.13.0"
+dependencies = [
+ "image",
+ "rayon",
+ "rorn-aac",
+ "rorn-apv",
+ "rorn-audio-dsp",
+ "rorn-codecs",
+ "rorn-color",
+ "rorn-dnx",
+ "rorn-flac",
+ "rorn-frame",
+ "rorn-geom",
+ "rorn-h264enc",
+ "rorn-isobmff",
+ "rorn-media",
+ "rorn-mxf",
+ "rorn-project",
+ "rorn-prores",
+ "rorn-render",
+ "rorn-testkit",
+ "rorn-text",
+ "rorn-time",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "web-time",
+]
+
+[[package]]
+name = "rorn-flac"
+version = "0.13.0"
+dependencies = [
+ "rorn-bitstream",
+ "rorn-testkit",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "rorn-format"
+version = "0.13.0"
+dependencies = [
+ "chrono",
+ "log",
+ "rorn-media",
+ "rorn-project",
+ "rorn-time",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "rorn-frame"
+version = "0.13.0"
+dependencies = [
+ "rayon",
+ "rorn-color",
+ "rorn-time",
+ "serde",
+]
+
+[[package]]
+name = "rorn-geom"
+version = "0.13.0"
+dependencies = [
+ "proptest",
+ "serde",
+]
+
+[[package]]
+name = "rorn-h264"
+version = "0.13.0"
+dependencies = [
+ "rayon",
+ "rorn-bitstream",
+ "rorn-testkit",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "rorn-h264enc"
+version = "0.13.0"
+dependencies = [
+ "rayon",
+ "rorn-bitstream",
+ "rorn-testkit",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "rorn-hevc"
+version = "0.13.0"
+dependencies = [
+ "rayon",
+ "rorn-bitstream",
+ "rorn-testkit",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "rorn-interchange"
+version = "0.13.0"
+dependencies = [
+ "proptest",
+ "rorn-cfb",
+ "rorn-color",
+ "rorn-geom",
+ "rorn-media",
+ "rorn-project",
+ "rorn-time",
+ "roxmltree",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "rorn-isobmff"
+version = "0.13.0"
+dependencies = [
+ "craft-media",
+ "proptest",
+ "rorn-testkit",
+ "serde_json",
+]
+
+[[package]]
+name = "rorn-matroska"
+version = "0.13.0"
+dependencies = [
+ "craft-media",
+ "rorn-testkit",
+ "serde_json",
+]
+
+[[package]]
+name = "rorn-media"
+version = "0.13.0"
+dependencies = [
+ "image",
+ "png",
+ "rayon",
+ "rorn-color",
+ "rorn-dng",
+ "rorn-frame",
+ "rorn-testkit",
+ "rorn-time",
+ "serde",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "rorn-mpa"
+version = "0.13.0"
+dependencies = [
+ "rorn-bitstream",
+ "rorn-testkit",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "rorn-mpeg2v"
+version = "0.13.0"
+dependencies = [
+ "rayon",
+ "rorn-testkit",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "rorn-mpegts"
+version = "0.13.0"
+dependencies = [
+ "rorn-testkit",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "rorn-mxf"
+version = "0.13.0"
+dependencies = [
+ "chrono",
+ "rorn-testkit",
+]
+
+[[package]]
+name = "rorn-ogg"
+version = "0.13.0"
+dependencies = [
+ "rorn-testkit",
+]
+
+[[package]]
+name = "rorn-opus"
+version = "0.13.0"
+dependencies = [
+ "rorn-testkit",
+]
+
+[[package]]
+name = "rorn-project"
+version = "0.13.0"
+dependencies = [
+ "proptest",
+ "rorn-color",
+ "rorn-geom",
+ "rorn-media",
+ "rorn-time",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "rorn-prores"
+version = "0.13.0"
+dependencies = [
+ "rayon",
+ "rorn-bitstream",
+ "rorn-testkit",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "rorn-render"
+version = "0.13.0"
+dependencies = [
+ "image",
+ "rayon",
+ "rorn-audio-dsp",
+ "rorn-captions",
+ "rorn-color",
+ "rorn-frame",
+ "rorn-geom",
+ "rorn-media",
+ "rorn-project",
+ "rorn-text",
+ "rorn-time",
+ "rustix",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "rorn-scopes"
+version = "0.13.0"
+dependencies = [
+ "rorn-color",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "rorn-speech"
+version = "0.13.0"
+dependencies = [
+ "candle-core",
+ "candle-nn",
+ "rayon",
+ "rorn-project",
+ "rorn-time",
+ "rustls",
+ "rustls-rustcrypto",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "thiserror 2.0.21",
+ "ureq",
+]
+
+[[package]]
+name = "rorn-testkit"
+version = "0.13.0"
+dependencies = [
+ "chrono",
+ "png",
+ "tempfile",
+]
+
+[[package]]
+name = "rorn-text"
+version = "0.13.0"
+dependencies = [
+ "harfrust",
+ "rorn-color",
+ "skrifa",
+ "tempfile",
+ "unicode-bidi",
+ "unicode-linebreak",
+ "unicode-segmentation",
+]
+
+[[package]]
+name = "rorn-time"
+version = "0.13.0"
+dependencies = [
+ "proptest",
+ "serde",
+]
+
+[[package]]
+name = "rorn-tts"
+version = "0.13.0"
+dependencies = [
+ "candle-core",
+ "candle-nn",
+ "rorn-audio-dsp",
+ "rorn-tts-text",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror 2.0.21",
+ "zip",
+]
+
+[[package]]
+name = "rorn-tts-text"
+version = "0.13.0"
+dependencies = [
+ "serde",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "rorn-vp8"
+version = "0.13.0"
+dependencies = [
+ "rorn-testkit",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "rorn-vp9"
+version = "0.13.0"
+dependencies = [
+ "rayon",
+ "rorn-bitstream",
+ "rorn-testkit",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
