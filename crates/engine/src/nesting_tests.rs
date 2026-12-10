@@ -151,7 +151,7 @@ fn nest_keeps_transitions_track_names_and_channel_layouts() {
     assert_eq!(q.video_tracks[0].name, "Picture");
     assert_eq!(q.audio_tracks[0].name, "Dialogue");
     assert_eq!(q.audio_tracks[0].channels, rorn_project::AudioChannels::Mono);
-    // and there are only as many as the nested clips need (Premiere: V1 + A1 here, not the parent's three each)
+    // and there are only as many as the nested clips need (RORN Professional: V1 + A1 here, not the parent's three each)
     assert_eq!((q.video_tracks.len(), q.audio_tracks.len()), (1, 1));
     // the parent no longer holds the transition, and shows the same picture through the nest
     assert!(outer_q.video_tracks[0].transitions.iter().all(|t| t.id != trn.id));
@@ -282,7 +282,7 @@ fn the_outer_sequence_shows_changes_made_inside_a_nest() {
     assert!(before.px != after.px, "the outer sequence shows the nest's new contents");
 }
 
-// ---- Nest… as Premiere Pro 26.5.2 does it (observed in the app, 2026-10-06)
+// ---- Nest… as RORN Professional Pro 26.5.2 does it (observed in the app, 2026-10-06)
 
 #[test]
 fn after_nest_nothing_is_selected_and_the_new_sequence_is_selected_in_the_project() {
@@ -430,7 +430,7 @@ fn sound_on_a_track_other_than_a1_keeps_an_empty_a1_in_the_nest() {
     assert!(inner.audio_tracks[1].item(sound.id).is_some());
 }
 
-/// The arrangement Premiere was probed with: the 4th V1 clip stays on V1 with its sound on
+/// The arrangement RORN Professional was probed with: the 4th V1 clip stays on V1 with its sound on
 /// `sound_track`; the 5th and 6th clips' pictures go up to V2, unlinked from their sound. Nesting
 /// the 4th and 6th leaves the 5th's picture on V2, a track the selection has a clip on, inside the
 /// nest's span. Returns the clips to nest and the one in the way.

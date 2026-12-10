@@ -201,7 +201,7 @@ pub const PRESET_SLOTS: usize = 10;
 
 // ------------------------------------------------------------------------------------ columns
 
-/// List view columns shown by default (Premiere's default set).
+/// List view columns shown by default (RORN Professional's default set).
 pub const DEFAULT_COLUMNS: [&str; 12] = [
     "Name",
     "Frame Rate",

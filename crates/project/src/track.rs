@@ -282,6 +282,23 @@ impl Transition {
     }
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum TrackBlendMode {
+    #[default]
+    Normal,
+    Add,
+    Multiply,
+    Screen,
+    Overlay,
+    Darken,
+    Lighten,
+}
+
+fn track_full_opacity() -> f64 {
+    1.0
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Track {
     pub id: TrackId,
@@ -289,6 +306,14 @@ pub struct Track {
     pub name: String,
     pub items: Vec<TrackItem>,
     pub transitions: Vec<Transition>,
+    /// Highest track index draws on top. Tracks retain this value across serialization.
+    #[serde(default)]
+    pub z_index: i32,
+    /// Track compositing opacity, 0.0 to 1.0.
+    #[serde(default = "track_full_opacity")]
+    pub opacity: f64,
+    #[serde(default)]
+    pub blend_mode: TrackBlendMode,
     pub locked: bool,
     pub sync_lock: bool,
     /// Video: eye (output) toggle. Audio: not muted.
@@ -319,6 +344,9 @@ impl Track {
             name,
             items: Vec::new(),
             transitions: Vec::new(),
+            z_index: 0,
+            opacity: 1.0,
+            blend_mode: TrackBlendMode::Normal,
             locked: false,
             sync_lock: true,
             enabled: true,

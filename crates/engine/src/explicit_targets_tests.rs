@@ -271,7 +271,7 @@ fn link_multiple_video_and_audio_pairs_creates_one_link_per_pair() {
         assert_eq!(clip(&s, cid).unwrap().link, None);
     }
 
-    // Now, run clip.link on all six clips. In Premiere parity (#507),
+    // Now, run clip.link on all six clips. In RORN Professional parity (#507),
     // it should create 3 separate links (one per pair), not one big link for all six.
     let r = s.execute("clip.link", json!({"clips": [v0.0, a0.0, v1.0, a1.0, v2.0, a2.0]})).unwrap();
     assert_eq!(r["linked"], true);

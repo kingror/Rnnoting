@@ -50,7 +50,7 @@ fn defaults_follow_the_registry_and_the_premiere_audit() {
     assert_eq!(sc.preset, "RORN Default");
     assert_eq!(sc.primary("sequence.addEdit").as_deref(), Some("Cmd+K"));
     assert_eq!(sc.primary("playback.toggle").as_deref(), Some("Space"));
-    // the audit adopts Premiere defaults for commands that had none
+    // the audit adopts RORN Professional defaults for commands that had none
     let audit = sc.audit();
     let has = |c: &str, k: &str, p: Option<&str>| audit.iter().any(|b| b.command == c && b.keys == k && b.panel.as_deref() == p);
     assert!(has("trim.applyDefaultTransition", "Shift+D", None), "{audit:?}");
@@ -208,7 +208,7 @@ fn delete_clears_timeline_clips_and_project_items() {
 fn compat_presets_map_other_editors() {
     let mut s = Session::default();
     with_ui_commands(&mut s);
-    s.execute("shortcuts.loadPreset", json!({"name": "Premiere Pro Compatible"})).unwrap();
+    s.execute("shortcuts.loadPreset", json!({"name": "RORN Professional Pro Compatible"})).unwrap();
     assert_eq!(s.shortcuts.primary("markers.clearIn").as_deref(), Some("Alt+I"));
     assert_eq!(s.shortcuts.primary("edit.clear").as_deref(), Some("Delete"));
     assert!(s.shortcuts.for_command("edit.clear").iter().any(|b| b.panel.as_deref() == Some("Timeline") && b.keys == "Backspace"));
@@ -293,7 +293,7 @@ fn list_searches_labels_and_keys() {
 
 #[test]
 fn default_keymaps_have_no_conflicts_on_any_platform() {
-    // The Premiere audit used to check keys on macOS only, so off macOS `⌃9`/`⌘9`, `⌃⇧M`/`⌘⇧M` and
+    // The RORN Professional audit used to check keys on macOS only, so off macOS `⌃9`/`⌘9`, `⌃⇧M`/`⌘⇧M` and
     // `⌃T`/`⌘T` ended up on the same Ctrl key; CI only ran on macOS, so nobody saw it.
     use crate::shortcuts::Platform;
     let s = Session::default();
@@ -302,7 +302,7 @@ fn default_keymaps_have_no_conflicts_on_any_platform() {
         sc.bindings = sc.builtin_for(crate::shortcuts::DEFAULT_PRESET, p).unwrap();
         assert!(sc.conflicts(p).is_empty(), "{p:?}: {:?}", sc.conflicts(p));
     }
-    // macOS keeps every Premiere key it had
+    // macOS keeps every RORN Professional key it had
     let mac = s.shortcuts.builtin_for(crate::shortcuts::DEFAULT_PRESET, Platform::Mac).unwrap();
     for (cmd, keys) in [("multicam.cutToCamera9", "Ctrl+9"), ("markers.addRange", "Ctrl+Shift+M"), ("graphics.newText", "Cmd+T")] {
         assert!(mac.iter().any(|b| b.command == cmd && b.keys == keys), "{cmd} {keys} on macOS");

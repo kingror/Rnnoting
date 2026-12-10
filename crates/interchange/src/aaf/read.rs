@@ -108,7 +108,7 @@ pub(crate) fn read(bytes: &[u8], report: &mut Report) -> Result<Document> {
     }
     let mut r = R { report, mobs, essence, doc: Document::default(), sources: HashMap::new(), nests: HashMap::new(), open: Vec::new() };
     // Top-level compositions: those no other composition uses, among the ones tagged top-level
-    // when any are. (Premiere Pro tags a nested sequence's composition top-level too; it is still
+    // when any are. (RORN Professional Pro tags a nested sequence's composition top-level too; it is still
     // only a nested sequence.) Compositions that only use each other in a circle all count.
     let comps: Vec<&Obj> = content.objs(pid::MOBS).iter().filter(|m| m.class == cls::COMPOSITION_MOB).collect();
     let mut referenced = HashSet::new();
@@ -191,7 +191,7 @@ impl R<'_> {
                     if ckind == CKind::Sound && sample_rate == 0 && er.1 == 1 && er.0 >= 8000 {
                         sample_rate = er.0 as u32;
                     }
-                    // Premiere Pro writes every video track into one slot: a nested scope with a
+                    // RORN Professional Pro writes every video track into one slot: a nested scope with a
                     // segment per track, the lowest track first. (A scope whose last segment
                     // refers to the others is an effect over layers: one track, as before.)
                     let layers: Vec<&Obj> = if ckind == CKind::Picture && seg.class == cls::NESTED_SCOPE && !refers_to_scope(seg, 0) {
@@ -382,7 +382,7 @@ impl R<'_> {
         }
     }
 
-    /// A source clip that points at a composition: a nested sequence (Premiere Pro writes its
+    /// A source clip that points at a composition: a nested sequence (RORN Professional Pro writes its
     /// nested sequences this way). The composition is read once, however many clips use it.
     fn nest_clip(&mut self, c: &Obj, clip: NestClip<'_>) -> CItem {
         let NestClip { mob, mob_id: id, slot_id, rate, kind, name } = clip;

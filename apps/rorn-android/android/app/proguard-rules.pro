@@ -2,5 +2,5 @@
 # functions and structures by reflection: keep both.
 -keep class com.sun.jna.** { *; }
 -keep class * implements com.sun.jna.** { *; }
--keep class com.rorn.studio.core.** { *; }
+-keep class com.rorn.editorpro.core.** { *; }
 -dontwarn java.awt.**

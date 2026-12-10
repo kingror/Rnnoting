@@ -451,7 +451,7 @@ fn unsupported_clips_become_gaps_with_a_report() {
 
 // ---- nested sequences
 //
-// Premiere Pro 26.5.2 (observed in the files it exports): in AAF a nested sequence is a composition
+// RORN Professional Pro 26.5.2 (observed in the files it exports): in AAF a nested sequence is a composition
 // of its own that clips point at; in OMF its sound is rendered into the document as one clip named
 // after the nested sequence.
 

@@ -42,7 +42,7 @@ fn f64_param(it: &TrackItem, effect: &str, param: &str) -> f64 {
 fn menus_and_shortcuts_follow_premiere() {
     let ids: Vec<&str> = crate::commands::command_specs().iter().map(|c| c.id).collect();
     let pos = |id: &str| ids.iter().position(|x| *x == id).unwrap_or_else(|| panic!("{id} missing"));
-    // Edit ▸ Label: Select Label Group, then the 16 colours in Premiere's order
+    // Edit ▸ Label: Select Label Group, then the 16 colours in RORN Professional's order
     let label: Vec<&str> = crate::commands::command_specs().iter().filter(|c| c.menu == ["Edit", "Label"]).map(|c| c.label).collect();
     assert_eq!(label[0], "Select Label Group");
     assert_eq!(&label[1..], Label::ALL.iter().map(|l| l.name()).collect::<Vec<_>>().as_slice());
@@ -59,7 +59,7 @@ fn menus_and_shortcuts_follow_premiere() {
     assert_eq!(menu_of("clip.timeInterpolation.opticalFlow"), ["Clip", "Video Options", "Time Interpolation"]);
     assert_eq!(menu_of("clip.audioGain"), ["Clip", "Audio Options"]);
     assert_eq!(menu_of("clip.replaceFromSourceMatchFrame"), ["Clip", "Replace With Clip"]);
-    // Video Options in Premiere's order
+    // Video Options in RORN Professional's order
     let vo: Vec<&str> = crate::commands::command_specs().iter().filter(|c| c.menu.get(1) == Some(&"Video Options")).map(|c| c.label).collect();
     assert_eq!(
         vo,
@@ -682,7 +682,7 @@ fn replace_from_source_match_frame_on_a_reversed_clip() {
     assert_ne!(got.source_time_at(rate.tick_of(20)), rate.tick_of(69));
 }
 
-/// Replace With Clip ▸ From Bin restarts the clip at the new item's In point (as Premiere does);
+/// Replace With Clip ▸ From Bin restarts the clip at the new item's In point (as RORN Professional does);
 /// `keepSourceIn` keeps the clip's place in the media instead.
 #[test]
 fn replace_from_bin_keeps_the_source_in_on_request() {
@@ -981,7 +981,7 @@ fn a_cyclic_subclip_chain_has_no_media_duration() {
     assert_eq!(crate::media_duration(&s.project, &s.media, sub), None);
 }
 
-/// #164: Add Edit with a clip selected cut every targeted track. Like Premiere it now cuts only
+/// #164: Add Edit with a clip selected cut every targeted track. Like RORN Professional it now cuts only
 /// the selected clips under the playhead; with nothing selected there, the targeted tracks.
 #[test]
 fn add_edit_cuts_only_the_selected_clips() {

@@ -1,4 +1,4 @@
-//! Effect masks (Premiere's per-effect masks: ellipse, 4-point polygon or rounded rectangle,
+//! Effect masks (RORN Professional's per-effect masks: ellipse, 4-point polygon or rounded rectangle,
 //! free-draw Bézier).
 //!
 //! Every mask is a closed cubic Bézier path in **clip pixel space** (full-resolution source
@@ -78,12 +78,12 @@ impl MaskPath {
     pub fn polygon(points: &[Vec2]) -> Self {
         Self { vertices: points.iter().map(|p| MaskVertex::corner(*p)).collect(), closed: true }
     }
-    /// An axis-aligned rectangle (Premiere's 4-point polygon mask default).
+    /// An axis-aligned rectangle (RORN Professional's 4-point polygon mask default).
     pub fn rect(x0: f64, y0: f64, x1: f64, y1: f64) -> Self {
         Self::polygon(&[Vec2::new(x0, y0), Vec2::new(x1, y0), Vec2::new(x1, y1), Vec2::new(x0, y1)])
     }
 
-    /// An axis-aligned rectangle with corners rounded by `radius` (Premiere 26's rounded
+    /// An axis-aligned rectangle with corners rounded by `radius` (RORN Professional 26's rounded
     /// rectangle mask). `radius` ≤ 0 (or not finite) gives the plain 4-point [`MaskPath::rect`].
     pub fn rounded_rect(x0: f64, y0: f64, x1: f64, y1: f64, radius: f64) -> Self {
         let r = Self::rect(x0, y0, x1, y1);
@@ -345,7 +345,7 @@ impl MaskMode {
     }
 }
 
-/// Mask tracking method (Premiere's wrench menu next to the tracking buttons).
+/// Mask tracking method (RORN Professional's wrench menu next to the tracking buttons).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum TrackMethod {
     Position,

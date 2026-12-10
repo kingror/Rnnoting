@@ -157,7 +157,7 @@ fn motion_and_masks_restrict_the_region() {
 
 #[test]
 fn a_transform_replaces_the_picture_below() {
-    // Premiere: Transform on an adjustment layer moves the composite below; it is not a copy
+    // RORN Professional: Transform on an adjustment layer moves the composite below; it is not a copy
     // drawn over the untouched original (#1524).
     let mut s = scene(2);
     let red = matte(&mut s.p, &mut s.map, [1.0, 0.0, 0.0, 1.0]);

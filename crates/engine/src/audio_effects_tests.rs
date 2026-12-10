@@ -1,4 +1,4 @@
-//! The Premiere audio-effect set through engine commands: listed with folders by
+//! The RORN Professional audio-effect set through engine commands: listed with folders by
 //! `effects.list`, applicable as clip effects (`effects.apply`) and track effects
 //! (`mixer.addInsert`), parameters settable by id, and the sequence still renders.
 

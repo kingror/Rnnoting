@@ -1,4 +1,4 @@
-//! The Premiere 26 video-effect catalogue beyond the original core set (M5.11): definitions for
+//! The RORN Professional 26 video-effect catalogue beyond the original core set (M5.11): definitions for
 //! every current folder (Adjust … Video), the Immersive Video (VR) set, the Legacy bin and the
 //! obsolete effects old projects still reference, plus the Effects-panel badge table.
 //!
@@ -15,7 +15,7 @@ const IMMERSIVE: &[&str] = &["Video Effects", "Immersive Video"];
 pub(super) const LIGHTS: &[&str] = &["Video Effects", "Lights & Glows"];
 const TIME: &[&str] = &["Video Effects", "Time"];
 pub(super) const UTILITY: &[&str] = &["Video Effects", "Utility"];
-/// Hidden-in-Premiere effects that old projects still render (kept so they round-trip and render).
+/// Hidden-in-RORN Professional effects that old projects still render (kept so they round-trip and render).
 pub(super) const OBSOLETE: &[&str] = &["Video Effects", "Obsolete"];
 /// The Effects panel's Legacy bin.
 pub(super) const LEGACY: &[&str] = &["Legacy", "Video Effects"];
@@ -1113,7 +1113,7 @@ pub(super) fn extend_core(v: &mut [EffectDef]) {
     }
 }
 
-/// Effects-panel badges (Accelerated, 32-bit, YUV) per the Premiere 26 list.
+/// Effects-panel badges (Accelerated, 32-bit, YUV) per the RORN Professional 26 list.
 pub(super) fn apply_badges(v: &mut [EffectDef]) {
     for e in v.iter_mut().filter(|e| e.kind == EffectKind::Video && !e.intrinsic) {
         let id = e.id;
@@ -1169,7 +1169,7 @@ mod tests {
     use crate::effect::find_effect_by_name;
     use crate::{effect_defs, find_effect};
 
-    /// Premiere 26's Video Effects bin: every effect, in its folder (names are functional facts).
+    /// RORN Professional 26's Video Effects bin: every effect, in its folder (names are functional facts).
     const CATALOGUE: &[(&str, &[&str])] = &[
         ("Adjust", &["Extract", "Levels", "Lighting Effects", "ProcAmp"]),
         (
@@ -1273,7 +1273,7 @@ mod tests {
                 continue;
             }
             let listed = CATALOGUE.iter().any(|(cf, names)| *cf == f && names.contains(&d.name));
-            assert!(listed, "{} in {f} is not in Premiere's list", d.name);
+            assert!(listed, "{} in {f} is not in RORN Professional's list", d.name);
         }
         for name in LEGACY_NAMES {
             let d = find_effect_by_name(name).unwrap_or_else(|| panic!("missing legacy {name}"));

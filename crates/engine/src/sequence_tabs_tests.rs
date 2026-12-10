@@ -1,6 +1,6 @@
 //! The Timeline's sequence tabs: closing the others, reordering, and what a project file keeps of
 //! them (the open tabs in order, the active one, each sequence's zoom, scroll and track heights,
-//! and each sequence's playhead). Premiere's tab behaviour was observed in Premiere Pro 26.5.2.
+//! and each sequence's playhead). RORN Professional's tab behaviour was observed in RORN Professional Pro 26.5.2.
 
 use super::*;
 use rorn_project::SequenceView;

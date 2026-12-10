@@ -366,7 +366,7 @@ fn is_picture(o: &Obj) -> bool {
     o.weak_key(pid::DATA_DEFINITION) == Some(&ddef::PICTURE[..])
 }
 
-/// How Premiere Pro 26.5.2 lays a sequence with a nested sequence out in AAF (seen in a file it
+/// How RORN Professional Pro 26.5.2 lays a sequence with a nested sequence out in AAF (seen in a file it
 /// exported): every composition is tagged top-level, the nested one too; all video tracks of a
 /// composition are in ONE slot, a nested scope with a segment per track, lowest first; a clip of
 /// the nested sequence is a source clip that points at its composition. Our own file is rewritten

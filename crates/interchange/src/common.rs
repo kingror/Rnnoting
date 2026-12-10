@@ -670,7 +670,7 @@ pub(crate) fn transition_name(e: &EffectInstance) -> String {
     e.def().map(|d| d.name.to_string()).unwrap_or_else(|| e.effect.clone())
 }
 
-/// Label from a document label name (Premiere label names; FCP7 names like "Good Take" ignored).
+/// Label from a document label name (RORN Professional label names; FCP7 names like "Good Take" ignored).
 pub(crate) fn label_from(s: &str) -> Option<Label> {
     Label::from_name(s.trim())
 }

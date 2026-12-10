@@ -7,7 +7,7 @@ version = "0.13.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 rust-version = "1.95"
-repository = "https://github.com/storytold/filmcraft"
+repository = "https://github.com/RORN-inc/Rnnoting"
 
 [workspace.dependencies]
 # internal
@@ -51,14 +51,10 @@ rorn-speech = { path = "crates/speech" }
 rorn-tts = { path = "crates/tts" }
 rorn-tts-text = { path = "crates/tts-text" }
 rorn-render = { path = "crates/render" }
-rorn-gpu = { path = "crates/gpu" }
 rorn-scopes = { path = "crates/scopes" }
 rorn-export = { path = "crates/export" }
 rorn-format = { path = "crates/format" }
 rorn-engine = { path = "crates/engine" }
-rorn-ui-egui = { path = "crates/ui-egui" }
-rorn-automation = { path = "crates/automation" }
-rorn-platform = { path = "crates/platform" }
 rorn-testkit = { path = "crates/testkit" }
 
 # foundation

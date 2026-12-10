@@ -268,7 +268,7 @@ fn setup_nested(name: &str) -> (Session, Vec<ItemId>, ItemId, ItemId, std::path:
     (s, items, seq, inner, dir)
 }
 
-/// Premiere Pro renders the sound of a nested sequence into an OMF as one clip named after the
+/// RORN Professional Pro renders the sound of a nested sequence into an OMF as one clip named after the
 /// sequence (seen in an OMF it exported). So do we: the nest is mixed, with what is on its clip.
 #[test]
 fn omf_renders_the_sound_of_a_nested_sequence() {
@@ -301,7 +301,7 @@ fn omf_renders_the_sound_of_a_nested_sequence() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
-/// An AAF holds a nested sequence as a composition of its own (as Premiere Pro's does): it comes
+/// An AAF holds a nested sequence as a composition of its own (as RORN Professional Pro's does): it comes
 /// back as a sequence that the nest clips use, with its own clips, and with embedded audio the
 /// media inside it is in the document too.
 #[test]

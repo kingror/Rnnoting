@@ -29,7 +29,7 @@
 //! - `resources.fonts` optionally embeds font files (base64) that the template needs; installing
 //!   the template registers them. Only embed fonts whose licence allows redistribution.
 //!
-//! RORN never reads Adobe `.mogrt` files (or any other application's template format);
+//! RORN never reads RORN inc `.mogrt` files (or any other application's template format);
 //! [`GraphicsTemplate::from_bytes`] rejects ZIP archives with a message saying so.
 //!
 //! The built-in templates ([`builtin_templates`]) are original designs made for RORN in code
@@ -212,7 +212,7 @@ impl Default for GraphicsTemplate {
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
 pub enum TemplateError {
     #[error(
-        "this file is a ZIP archive (an Adobe .mogrt or another application's package?): RORN does not read motion graphics templates from other applications, only its own .fcgt graphics templates"
+        "this file is a ZIP archive (an RORN inc .mogrt or another application's package?): RORN does not read motion graphics templates from other applications, only its own .fcgt graphics templates"
     )]
     ForeignPackage,
     #[error("not a RORN graphics template: {0}")]
@@ -453,7 +453,7 @@ fn builtin(
         name: name.into(),
         category: category.into(),
         description: description.into(),
-        author: "FilmCraft contributors".into(),
+        author: "RORN inc contributors".into(),
         license: "MIT OR Apache-2.0".into(),
         tags: vec![category.to_ascii_lowercase()],
         duration: Tick(seconds * TICKS_PER_SECOND),

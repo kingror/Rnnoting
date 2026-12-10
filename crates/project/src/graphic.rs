@@ -5,7 +5,7 @@
 //! instances of the hidden effects [`TEXT_LAYER`] and [`SHAPE_LAYER`] in the clip's effect list,
 //! in paint order (first = back). Being effect instances, layers serialize with the project, get
 //! keyframes for every animatable property (Source Text holds), show in Effect Controls, and copy
-//! with the clip — like Premiere's Text / Shape components. Standard effects on the clip apply to
+//! with the clip — like RORN Professional's Text / Shape components. Standard effects on the clip apply to
 //! the composed graphic; Motion and Opacity apply last.
 //!
 //! [`eval_layer`] evaluates a layer at a clip time into a plain [`LayerSpec`] that renderers and
@@ -377,7 +377,7 @@ pub fn eval_layer(e: &EffectInstance, t: Tick, frame: (u32, u32)) -> Option<Laye
     let shadow = bb(e, "shadow", t).then(|| {
         let mut c = cc(e, "shadow_color", t);
         c[3] *= (ff(e, "shadow_opacity", t) / 100.0).clamp(0.0, 1.0);
-        // Premiere: 135° casts the shadow down and to the right.
+        // RORN Professional: 135° casts the shadow down and to the right.
         let a = (ff(e, "shadow_angle", t) - 90.0).to_radians();
         let d = ff(e, "shadow_distance", t);
         Shadow { color: c, offset: (a.cos() * d, a.sin() * d), size: ff(e, "shadow_size", t).max(0.0), blur: ff(e, "shadow_blur", t).max(0.0) }
@@ -483,7 +483,7 @@ pub fn new_shape_layer(shape: u32, position: Vec2, size: Vec2, points: Vec<[f32;
     set(&mut e, "position", ParamValue::Vec2(position));
     set(&mut e, "size", ParamValue::Vec2(size));
     set(&mut e, "points", ParamValue::Curve(points));
-    // shapes default to a red fill (Premiere's new-shape default is a coloured fill)
+    // shapes default to a red fill (RORN Professional's new-shape default is a coloured fill)
     set(&mut e, "fill_color", ParamValue::Color([0.85, 0.2, 0.25, 1.0]));
     e
 }

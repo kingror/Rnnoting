@@ -129,7 +129,7 @@ fn every_schema_key_exists_with_a_valid_default() {
             assert!(p.get(by).is_some_and(|v| v.is_boolean()), "{} enabled by {by}", f.key);
         }
     }
-    // Premiere's factory defaults
+    // RORN Professional's factory defaults
     assert_eq!(p.get("timeline.videoTransitionDuration"), Some(json!(30.0)));
     assert_eq!(p.get("timeline.videoTransitionUnit"), Some(json!("frames")));
     assert_eq!(p.get("timeline.stillImageDuration"), Some(json!(5.0)));
@@ -528,7 +528,7 @@ fn auto_transcribe_on_import_and_transcription_defaults() {
     let r = s.execute("file.import", json!({"paths": [mov.to_string_lossy()]})).unwrap();
     let a = ItemId(r["items"][0].as_u64().unwrap());
     assert!(!s.project.transcripts.contains_key(&a));
-    // on, but only for clips in sequences (Premiere's default scope): still nothing on import
+    // on, but only for clips in sequences (RORN Professional's default scope): still nothing on import
     set(&mut s, "mediaAnalysis.autoTranscribe", json!(true));
     let r = s.execute("file.import", json!({"paths": [mov.to_string_lossy()]})).unwrap();
     assert!(!s.project.transcripts.contains_key(&ItemId(r["items"][0].as_u64().unwrap())));

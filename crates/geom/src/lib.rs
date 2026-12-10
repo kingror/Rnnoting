@@ -108,7 +108,7 @@ impl Affine {
     pub fn scale(sx: f64, sy: f64) -> Self {
         Affine { a: sx, d: sy, ..Self::IDENTITY }
     }
-    /// Rotation by `deg` degrees, clockwise on screen (y down), matching Premiere's Rotation.
+    /// Rotation by `deg` degrees, clockwise on screen (y down), matching RORN Professional's Rotation.
     pub fn rotate_deg(deg: f64) -> Self {
         let (s, c) = deg.to_radians().sin_cos();
         Affine { a: c, b: s, c: -s, d: c, e: 0.0, f: 0.0 }
@@ -156,7 +156,7 @@ impl Affine {
         Rect::new(x0, y0, x1 - x0, y1 - y0)
     }
 
-    /// Premiere's Motion effect: the source's anchor point is placed at `position` (sequence pixels),
+    /// RORN Professional's Motion effect: the source's anchor point is placed at `position` (sequence pixels),
     /// scaled by `scale` (1.0 = 100%) around the anchor and rotated by `rotation_deg`.
     pub fn motion(position: Vec2, scale: Vec2, rotation_deg: f64, anchor: Vec2) -> Affine {
         Affine::translate(position.x, position.y)

@@ -123,6 +123,20 @@ pub struct SessionStatus {
     pub messages: Vec<String>,
 }
 
+/// Atomic operations the timeline's multi-select bar can run. Numeric values are supplied as
+/// `value` (speed or duration ticks) and one call becomes a single undo/redo entry.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum BatchAction {
+    Delete,
+    RippleDelete,
+    Mute,
+    Unmute,
+    NormalizeVolume,
+    SetSpeed,
+    SetDuration,
+    ApplyTransition,
+}
+
 /// Ticks per second, for the UI's clock and labels.
 #[uniffi::export]
 pub fn ticks_per_second() -> i64 {
@@ -507,6 +521,11 @@ impl MobileSession {
     }
 
     // ---- clip tools ----
+
+    /// Apply one operation to multiple clips in one atomic undo/redo step.
+    pub fn batch_clips(&self, clips: Vec<u64>, action: BatchAction, value: f64) -> Result<(), MobileError> {
+        edits::batch(&mut self.lock(), &clips, action, value)
+    }
 
     pub fn split(&self, clip: u64) -> Result<u64, MobileError> {
         edits::split(&mut self.lock(), clip)

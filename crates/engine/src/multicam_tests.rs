@@ -478,7 +478,7 @@ fn multicam_clip_structure_and_render() {
 #[test]
 fn switch_audio_follows_video() {
     let (mut s, _, src, _) = mc_session("switch");
-    // audio follows video off (Premiere's default): only the picture switches
+    // audio follows video off (RORN Professional's default): only the picture switches
     s.execute("multicam.switchAngle", json!({"camera": 2, "frame": 5})).unwrap();
     assert_eq!((v1(&s), a1(&s)), (vec![(0, 1)], vec![(0, 0)]));
     s.execute("multicam.audioFollowsVideo", json!({"enabled": true})).unwrap();
@@ -658,7 +658,7 @@ fn camera_keys_cut_and_select() {
         s.shortcuts.bindings.iter().filter(|b| b.command.starts_with("multicam.")).map(|b| (b.command.clone(), b.keys.clone())).collect();
     assert!(keys.contains(&("multicam.selectCamera1".into(), "1".into())), "{keys:?}");
     assert!(keys.contains(&("multicam.cutToCamera2".into(), "Ctrl+2".into())), "{keys:?}");
-    // ⌃9 is Premiere's macOS key; off macOS Ctrl+9 is Toggle All Audio Targets (⌘9 there), which
+    // ⌃9 is RORN Professional's macOS key; off macOS Ctrl+9 is Toggle All Audio Targets (⌘9 there), which
     // wins, so Cut to Camera 9 has no default key on Windows, Linux and FreeBSD
     let nine = keys.contains(&("multicam.cutToCamera9".into(), "Ctrl+9".into()));
     assert_eq!(nine, cfg!(target_os = "macos"), "{keys:?}");

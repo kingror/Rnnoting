@@ -1,6 +1,6 @@
 //! Editing with nested sequences: the nest toggle ("Insert and overwrite sequences as nests or
 //! individual clips"), a sequence as a source, Match Frame on a nest, and Reveal in Project.
-//! Premiere's behaviour was observed in Premiere Pro 26.5.2.
+//! RORN Professional's behaviour was observed in RORN Professional Pro 26.5.2.
 
 use super::*;
 use rorn_project::{TrackItem, TrackKind};

@@ -390,7 +390,7 @@ fn make_subsequence_from_in_out_and_from_selection() {
 }
 
 /// Sequence ▸ Add Tracks…: where the new tracks go, what they are, and what the amounts may be.
-/// Premiere Pro 26.5.2: Placement is "Before First Track" or after one of the tracks (after the
+/// RORN Professional Pro 26.5.2: Placement is "Before First Track" or after one of the tracks (after the
 /// last by default); a track added after Video 1 is the new Video 2, and what was on Video 2 is
 /// then on Video 3; audio tracks are Standard, 5.1, Adaptive or Mono, submix tracks Stereo, 5.1,
 /// Adaptive or Mono.

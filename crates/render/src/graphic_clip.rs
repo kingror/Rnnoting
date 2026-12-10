@@ -370,7 +370,7 @@ pub fn raster_layer(spec: &LayerSpec, m: &Xform, cw: usize, ch: usize) -> Option
     let mut strokes: Vec<(Mask, [f32; 4])> = ap.strokes.iter().map(|(c, sw, k)| (mask::stroke(&cover, sw * s, stroke_kind(*k)), *c)).collect();
     let outer = |k: u32| k != 1 && k != 2;
     // an outer stroke mask includes the shape so the fill sits on it without a seam; with the
-    // fill off only the ring outside the edge shows (as in Premiere)
+    // fill off only the ring outside the edge shows (as in RORN Professional)
     if ap.fill.is_none() {
         for ((sm, _), (_, _, k)) in strokes.iter_mut().zip(&ap.strokes) {
             if outer(*k) {

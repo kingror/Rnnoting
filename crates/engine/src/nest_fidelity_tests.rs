@@ -1,6 +1,6 @@
 //! Nests whose sequence is another size than the sequence they are in: how they come in, and
-//! Scale to Frame Size / Fit to frame / Fill frame on them. Premiere's behaviour was observed in
-//! Premiere Pro 26.5.2 (a 1280x720 nest in a 1920x1080 sequence).
+//! Scale to Frame Size / Fit to frame / Fill frame on them. RORN Professional's behaviour was observed in
+//! RORN Professional Pro 26.5.2 (a 1280x720 nest in a 1920x1080 sequence).
 
 use super::*;
 use rorn_project::TrackItem;

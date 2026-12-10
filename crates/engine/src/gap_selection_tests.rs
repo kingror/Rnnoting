@@ -247,7 +247,7 @@ fn clips_at(s: &mut Session, frames: &[i64]) -> Vec<(ClipId, ClipId)> {
 }
 
 /// #1986: Sequence ▸ Close Gap with no gap selected closes every gap in the sequence, on picture and
-/// sound alike, in one undo step (Premiere's Close Gap).
+/// sound alike, in one undo step (RORN Professional's Close Gap).
 #[test]
 fn close_gap_without_a_selected_gap_closes_every_gap_in_one_undo_step() {
     let mut s = Session::default();

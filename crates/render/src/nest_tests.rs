@@ -1,6 +1,6 @@
 //! The picture of nested sequences: a nest shows its sequence at that sequence's own size and
 //! frame rate, through the clip's speed, holds and effects, with the sequence's captions.
-//! Premiere's behaviour was observed in Premiere Pro 26.5.2.
+//! RORN Professional's behaviour was observed in RORN Professional Pro 26.5.2.
 
 use super::*;
 use rorn_media::generators::GeneratorSource;
@@ -85,7 +85,7 @@ fn worst(a: &Image, b: &Image) -> f32 {
 
 #[test]
 fn a_smaller_nest_is_shown_at_its_own_size_in_the_middle() {
-    // Premiere: a 1280x720 sequence in a 1920x1080 one comes in centred at 100%
+    // RORN Professional: a 1280x720 sequence in a 1920x1080 one comes in centred at 100%
     let mut r = Rig::new();
     let red = r.matte(RED, 320, 180);
     let inner = r.seq("inner", 320, 180, FrameRate::FPS_24);
@@ -205,7 +205,7 @@ fn opacity_and_effects_on_a_nest_apply_to_its_whole_picture() {
 
 #[test]
 fn captions_inside_a_nest_are_part_of_its_picture() {
-    // Premiere draws a nested sequence's captions in the sequence it is nested in
+    // RORN Professional draws a nested sequence's captions in the sequence it is nested in
     let mut r = Rig::new();
     let red = r.matte(RED, 320, 180);
     let inner = r.seq("inner", 320, 180, FrameRate::FPS_24);

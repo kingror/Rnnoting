@@ -295,7 +295,7 @@ pub struct ExportSettings {
     #[serde(default)]
     pub sdr: bool,
     /// Keep the alpha channel in PNG, TIFF, Targa and OpenEXR sequences and ProRes 4444 / 4444 XQ
-    /// QuickTime movies (straight alpha, Premiere's "Include Alpha Channel"; OpenEXR stores it
+    /// QuickTime movies (straight alpha, RORN Professional's "Include Alpha Channel"; OpenEXR stores it
     /// premultiplied, as the format defines). Off, every frame is flattened over black (#160).
     /// Other formats ignore it.
     #[serde(default)]

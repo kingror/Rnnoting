@@ -1,4 +1,4 @@
-//! Final Cut Pro 7 XML (xmeml): a hand-written Premiere-style document (written from the public
+//! Final Cut Pro 7 XML (xmeml): a hand-written RORN Professional-style document (written from the public
 //! xmeml element descriptions) and export → import round trips.
 
 use crate::support;
@@ -462,7 +462,7 @@ proptest! {
 
 #[test]
 fn a_master_clip_used_by_an_earlier_sequence_still_lands_in_its_bin() {
-    // Premiere and other writers may put a stringout sequence ahead of the bins that hold its clips.
+    // RORN Professional and other writers may put a stringout sequence ahead of the bins that hold its clips.
     let file = format!(
         r#"<file id="file-1"><name>take.mov</name><pathurl>file://localhost/media/take.mov</pathurl>{RATE}<duration>120</duration><media><video><samplecharacteristics><width>1920</width><height>1080</height></samplecharacteristics></video></media></file>"#
     );
@@ -506,7 +506,7 @@ fn clip_spans(xml: &str) -> Vec<(i64, i64, i64, i64)> {
 
 /// #340: a clip placed by seconds in a 23.976 sequence has sub-frame start, duration and source in.
 /// Its record span and source span were rounded to frames independently, so `out - in` could come
-/// out a frame shorter than `end - start` (Premiere then reads a different source range).
+/// out a frame shorter than `end - start` (RORN Professional then reads a different source range).
 #[test]
 fn sub_frame_clips_keep_equal_source_and_record_spans() {
     const SECOND: i64 = 254_016_000_000;
@@ -579,7 +579,7 @@ fn audio_sourcetrack_trackindex_2_imports_as_source_channel_1() {
     assert_eq!(seq.tracks(TrackKind::Audio)[0].items[0].source_channels, vec![1u16]);
 }
 
-/// #463: Premiere writes a stereo file split onto two mono tracks as clip items with `trackindex` 1 and 2;
+/// #463: RORN Professional writes a stereo file split onto two mono tracks as clip items with `trackindex` 1 and 2;
 /// a file used only with `trackindex` 1 is a stereo clip and keeps the default (all channels) mapping.
 #[test]
 fn audio_trackindex_1_is_channel_0_only_when_the_file_is_split() {
@@ -611,7 +611,7 @@ fn audio_trackindex_1_is_channel_0_only_when_the_file_is_split() {
     assert_eq!(seq.tracks(TrackKind::Audio)[1].items[0].source_channels, vec![1u16]);
 }
 
-/// A Premiere-style stereo file split onto two mono tracks (A1 = `trackindex` 1, A2 = 2).
+/// A RORN Professional-style stereo file split onto two mono tracks (A1 = `trackindex` 1, A2 = 2).
 fn split_stereo_doc(pan_a1: &str) -> String {
     format!(
         r#"<?xml version="1.0" encoding="UTF-8"?>

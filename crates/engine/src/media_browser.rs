@@ -74,7 +74,7 @@ pub const ALL_COLUMNS: [&str; 10] =
 pub const DEFAULT_COLUMNS: [&str; 5] = ["Name", "Frame Rate", "Media Duration", "Video Info", "Size"];
 
 /// Project and interchange files the browser can import. Avid Log Exchange (`.ale`) is left out:
-/// RORN writes it (File ▸ Export) but, like Premiere, does not read it (#1292).
+/// RORN writes it (File ▸ Export) but, like RORN Professional, does not read it (#1292).
 const PROJECT_EXTENSIONS: [&str; 5] = ["fcproj", "edl", "xml", "fcpxml", "otio"];
 const CAPTION_EXTENSIONS: [&str; 3] = ["srt", "vtt", "scc"];
 const RECENT_MAX: usize = 10;
@@ -481,7 +481,7 @@ fn import_into(s: &mut Session, files: &[String], bin: Option<u64>, out: &mut se
 }
 
 /// Import a folder as a bin named after it, in `parent`: its files go into the bin, each
-/// sub-folder becomes a bin inside it (Premiere's Media Browser keeps the folder structure).
+/// sub-folder becomes a bin inside it (RORN Professional's Media Browser keeps the folder structure).
 fn import_folder(s: &mut Session, folder: &Folder, parent: Option<u64>, out: &mut serde_json::Map<String, Value>) -> Result<()> {
     let name = folder.name.clone();
     let bin = s.edit("New Bin", |pr, _| Ok(pr.add_bin(&name, parent.map(rorn_project::BinId))))?;
@@ -498,7 +498,7 @@ fn import_folder(s: &mut Session, folder: &Folder, parent: Option<u64>, out: &mu
 
 /// `mediaBrowser.import {paths?, bin?, imageSequence?}`: imports files. A folder becomes a bin
 /// named after it (in `bin`) holding its files, and each sub-folder a bin inside that, as in
-/// Premiere; the result then also lists the new `bins`. Import as Image Sequence takes the first
+/// RORN Professional; the result then also lists the new `bins`. Import as Image Sequence takes the first
 /// file instead.
 fn import(s: &mut Session, p: &Value) -> Result<Value> {
     let paths = paths_p(s, p);

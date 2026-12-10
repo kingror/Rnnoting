@@ -4,7 +4,7 @@
 //! applies the whole edit or returns an error leaving the sequence untouched (functions validate
 //! first, or work on a clone). Track items never overlap afterwards (checked in tests).
 //!
-//! Semantics follow Premiere Pro:
+//! Semantics follow RORN Professional Pro:
 //! - **Overwrite** replaces whatever is under the new item on its track.
 //! - **Insert** pushes material right on the target tracks *and every sync-locked, unlocked track*.
 //! - **Lift** leaves a gap; **Extract** closes it (ripple) on targeted + sync-locked tracks.
@@ -52,6 +52,20 @@ pub enum EditError {
 
 pub type Result<T> = std::result::Result<T, EditError>;
 
+/// One atomic, undoable batch operation. All commands are applied under a single engine history
+/// transaction by the caller; rejected clip ids leave the sequence unchanged.
+#[derive(Clone, Debug, PartialEq)]
+pub enum BatchCommand {
+    Delete,
+    RippleDelete,
+    SetMuted(bool),
+    NormalizeVolume,
+    SetSpeed(f64),
+    SetDuration(Tick),
+    CopyGradeFrom(ClipId),
+    ApplyTransition { preset: String, duration: Tick },
+}
+
 /// Supplies fresh ids and media durations to edits.
 pub struct EditCtx<'a> {
     pub next_id: &'a mut u64,
@@ -71,6 +85,96 @@ impl EditCtx<'_> {
         *self.next_id += 1;
         v
     }
+}
+
+/// Apply a batch command directly to selected clips. It is intentionally data-only: callers
+/// wrap it in `Session::edit_group`, so the whole operation is one undo/redo entry.
+pub fn apply_batch(sequence: &mut Sequence, clip_ids: &[ClipId], command: &BatchCommand) -> Result<()> {
+    if clip_ids.is_empty() {
+        return Err(EditError::Nothing);
+    }
+    match command {
+        BatchCommand::Delete | BatchCommand::RippleDelete => {
+            for track in sequence.all_tracks_mut() {
+                let selected = clip_ids.iter().any(|id| track.items.iter().any(|clip| clip.id == *id));
+                if !selected {
+                    continue;
+                }
+                let ids = track.items.iter().filter(|clip| clip_ids.contains(&clip.id)).map(|clip| clip.id).collect::<Vec<_>>();
+                for id in ids {
+                    if let Some(index) = track.items.iter().position(|clip| clip.id == id) {
+                        let clip = track.items.remove(index);
+                        if matches!(command, BatchCommand::RippleDelete) {
+                            let delta = -clip.duration;
+                            for later in &mut track.items {
+                                if later.start >= clip.end() {
+                                    later.start += delta;
+                                }
+                            }
+                        }
+                    }
+                }
+                remove_orphan_transitions(track);
+            }
+        }
+        BatchCommand::SetMuted(muted) => {
+            for track in sequence.all_tracks_mut() {
+                for clip in &mut track.items {
+                    if clip_ids.contains(&clip.id) {
+                        clip.enabled = !*muted;
+                    }
+                }
+            }
+        }
+        BatchCommand::NormalizeVolume => {
+            for track in sequence.all_tracks_mut() {
+                for clip in &mut track.items {
+                    if clip_ids.contains(&clip.id) {
+                        clip.gain_db = 0.0;
+                    }
+                }
+            }
+        }
+        BatchCommand::SetSpeed(speed) => {
+            let speed = speed.clamp(0.25, 4.0);
+            for track in sequence.all_tracks_mut() {
+                for clip in &mut track.items {
+                    if clip_ids.contains(&clip.id) {
+                        clip.speed = speed;
+                    }
+                }
+            }
+        }
+        BatchCommand::SetDuration(duration) => {
+            if duration.0 <= 0 {
+                return Err(EditError::TooShort);
+            }
+            for track in sequence.all_tracks_mut() {
+                for clip in &mut track.items {
+                    if clip_ids.contains(&clip.id) {
+                        clip.duration = *duration;
+                    }
+                }
+            }
+        }
+        BatchCommand::CopyGradeFrom(source) => {
+            let grade = sequence.all_tracks().find_map(|track| track.items.iter().find(|clip| clip.id == *source)).map(|clip| clip.effects.clone());
+            let Some(grade) = grade else { return Err(EditError::NoItem(*source)); };
+            for track in sequence.all_tracks_mut() {
+                for clip in &mut track.items {
+                    if clip_ids.contains(&clip.id) {
+                        clip.effects = grade.clone();
+                    }
+                }
+            }
+        }
+        BatchCommand::ApplyTransition { .. } => {
+            // Transition nodes require preset-effect instantiation and are created by the
+            // engine bridge, which owns effect catalog lookup.
+            return Err(EditError::Nothing);
+        }
+    }
+    Ok(())
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -577,7 +681,7 @@ pub fn move_items(seq: &mut Sequence, moves: &[(ClipId, TrackId, Tick)], insert_
         placed.push((*dest, it));
     }
     let carried = carried_transitions(&work, &placed);
-    // a transition whose partner stays behind is dropped, as in Premiere
+    // a transition whose partner stays behind is dropped, as in RORN Professional
     delete_items(&mut work, &moves.iter().map(|m| m.0).collect::<Vec<_>>());
     if insert_mode {
         insert(&mut work, placed, ctx)?;
@@ -653,7 +757,7 @@ pub fn copy_items(seq: &mut Sequence, moves: &[(ClipId, TrackId, Tick)], insert_
 /// The transitions that travel with a move (#227, #374): only those whose every clip moves, onto
 /// one track and by one offset (a fade at a moved clip's edge, or the cut between two clips that
 /// move together), shifted to where those clips land. A transition whose partner stays behind is
-/// dropped, as in Premiere (the drag preview leaves it where it is until the release).
+/// dropped, as in RORN Professional (the drag preview leaves it where it is until the release).
 fn carried_transitions(seq: &Sequence, placed: &[(TrackId, TrackItem)]) -> Vec<(TrackId, Transition)> {
     let landing = |c: ClipId| {
         let (dest, it) = placed.iter().find(|(_, it)| it.id == c)?;

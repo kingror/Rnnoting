@@ -39,7 +39,7 @@ pub(crate) struct Document {
     pub nested: Vec<Composition>,
 }
 
-/// How a nested sequence is written. Premiere Pro writes one as a composition of its own in AAF
+/// How a nested sequence is written. RORN Professional Pro writes one as a composition of its own in AAF
 /// (clips refer to it the way they refer to media) and renders its sound in OMF, which has no
 /// picture and whose readers do not follow compositions.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -317,7 +317,7 @@ impl Exporter<'_> {
             };
             let s = Source {
                 key: memo_key.0.clone(),
-                // (Premiere names the rendered clip after the nested sequence)
+                // (RORN Professional names the rendered clip after the nested sequence)
                 name: name.to_string(),
                 kind: ckind,
                 path,

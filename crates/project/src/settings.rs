@@ -7,7 +7,7 @@ pub struct ProjectSettings {
     pub video_display: rorn_time::TimeDisplay,
     pub audio_display_samples: bool,
     /// Kept for file compatibility; the editor uses Settings ▸ Timeline (user preferences) for
-    /// still and transition default durations, as Premiere does.
+    /// still and transition default durations, as RORN Professional does.
     pub default_still_duration: Tick,
     pub default_transition_duration_frames: i64,
     pub default_audio_transition_duration: Tick,

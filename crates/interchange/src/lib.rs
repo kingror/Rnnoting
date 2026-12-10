@@ -3,7 +3,7 @@
 //! - **CMX 3600 EDL** (`.edl`) with the common comment extensions (`* FROM CLIP NAME:`,
 //!   `* SOURCE FILE:`, `* LOC:`), `M2` speed lines, dissolves, wipes, key events, audio channels and
 //!   drop-frame timecode ([`edl`]);
-//! - **Final Cut Pro 7 XML** (`xmeml` v4/v5, the dialect Premiere Pro reads and writes) ([`fcp7`]);
+//! - **Final Cut Pro 7 XML** (`xmeml` v4/v5, the dialect RORN Professional Pro reads and writes) ([`fcp7`]);
 //! - **FCPXML** 1.9–1.11 ([`fcpxml`]);
 //! - **OpenTimelineIO** JSON (`.otio`) ([`otio`]);
 //! - **AAF** (`.aaf`, Edit Protocol, structured storage) ([`aaf`]);
@@ -53,7 +53,7 @@ pub use comp::ExtractedMedia;
 pub enum Format {
     /// CMX 3600 edit decision list.
     Edl,
-    /// Final Cut Pro 7 XML interchange (`xmeml`), as read/written by Premiere Pro.
+    /// Final Cut Pro 7 XML interchange (`xmeml`), as read/written by RORN Professional Pro.
     Fcp7Xml,
     /// Final Cut Pro X XML (1.9–1.11).
     Fcpxml,
@@ -395,7 +395,7 @@ pub fn export(project: &Project, sequence: ItemId, format: Format, opts: &Export
     Ok((text.into_bytes(), report))
 }
 
-/// Premiere's "Export ▸ EDL" with one list per video track: returns `(suggested suffix, document)`
+/// RORN Professional's "Export ▸ EDL" with one list per video track: returns `(suggested suffix, document)`
 /// for every non-empty video track (`"V1"`, `"V2"`, …). Audio tracks go in the V1 list.
 pub fn export_edl_per_track(project: &Project, sequence: ItemId, opts: &ExportOptions) -> Result<(Vec<(String, Vec<u8>)>, Report)> {
     let seq = project.sequence(sequence).ok_or(Error::NoSequence(sequence))?;

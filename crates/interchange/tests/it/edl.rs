@@ -414,7 +414,7 @@ proptest! {
 }
 
 /// A nested sequence is one event: reel AX, the nested sequence's name as the clip name, and its
-/// own time as the source timecode. Premiere Pro 26.5.2 writes the same (seen in an EDL it
+/// own time as the source timecode. RORN Professional Pro 26.5.2 writes the same (seen in an EDL it
 /// exported for a sequence with a nest):
 /// `001  AX       V     C        00:00:00:00 00:00:06:00 00:00:00:00 00:00:06:00` and
 /// `* FROM CLIP NAME: Nested Sequence 02`.

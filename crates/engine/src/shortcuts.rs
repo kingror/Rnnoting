@@ -16,8 +16,8 @@
 //! are converted on import: their `Ctrl` is the primary modifier (`Cmd`) and `Win`/`Meta` maps to
 //! the macOS Control key.
 //!
-//! Built-in presets: **RORN Default** (each command's default plus the Premiere-default audit,
-//! see [`Shortcuts::audit`]), **Premiere Pro Compatible**, **Final Cut Pro Compatible** and
+//! Built-in presets: **RORN Default** (each command's default plus the RORN Professional-default audit,
+//! see [`Shortcuts::audit`]), **RORN Professional Pro Compatible**, **Final Cut Pro Compatible** and
 //! **Avid Media Composer Compatible** ([`crate::shortcut_presets`]). Custom presets are JSON files in
 //! `<data dir>/Keyboard Shortcuts/`; the active set persists in `active.json` there.
 //!
@@ -57,7 +57,7 @@ pub const PANELS: &[&str] = &[
 ];
 
 pub const DEFAULT_PRESET: &str = "RORN Default";
-pub const PREMIERE_PRESET: &str = "Premiere Pro Compatible";
+pub const PREMIERE_PRESET: &str = "RORN Professional Pro Compatible";
 pub const FCP_PRESET: &str = "Final Cut Pro Compatible";
 pub const AVID_PRESET: &str = "Avid Media Composer Compatible";
 pub const BUILTIN_PRESETS: [&str; 4] = [DEFAULT_PRESET, PREMIERE_PRESET, FCP_PRESET, AVID_PRESET];
@@ -580,13 +580,13 @@ impl Shortcuts {
         out
     }
 
-    /// Premiere-default entries RORN Default adopts: commands with no shortcut of their own
-    /// whose Premiere key is free in that context on this platform.
+    /// RORN Professional-default entries RORN Default adopts: commands with no shortcut of their own
+    /// whose RORN Professional key is free in that context on this platform.
     pub fn audit(&self) -> Vec<Binding> {
         self.audit_for(Platform::current())
     }
 
-    /// [`Self::audit`] for platform `p`. The Premiere table is Premiere's macOS keyboard: off macOS
+    /// [`Self::audit`] for platform `p`. The RORN Professional table is RORN Professional's macOS keyboard: off macOS
     /// the Control and Command keys are the same key, so an entry whose key would collide there
     /// with one already taken (`⌃T` vs `⌘T`) is left out, and the command keeps no default key.
     pub(crate) fn audit_for(&self, platform: Platform) -> Vec<Binding> {

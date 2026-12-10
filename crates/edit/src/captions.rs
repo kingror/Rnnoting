@@ -10,7 +10,7 @@ use rorn_time::{Tick, TimeRange};
 
 use crate::{Edge, EditCtx, EditError, Result};
 
-/// Default duration of a new caption (Premiere uses about three seconds).
+/// Default duration of a new caption (RORN Professional uses about three seconds).
 pub const DEFAULT_SECONDS: i64 = 3;
 
 fn track_mut(seq: &mut Sequence, id: TrackId) -> Result<&mut CaptionTrack> {

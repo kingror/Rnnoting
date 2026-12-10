@@ -1,5 +1,5 @@
 # UniFFI bindings of the `rorn_android` library.
 
 [bindings.kotlin]
-package_name = "com.rorn.studio.core"
+package_name = "com.rorn.editorpro.core"
 cdylib_name = "rorn_android"

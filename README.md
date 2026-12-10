@@ -1,8 +1,8 @@
 <h1 align="center">RORN for Android</h1>
 
 <p align="center">
-  <b>RORN is an open-source Android video editor built with Kotlin/Jetpack Compose and the <a href="https://github.com/storytold/filmcraft">upstream FilmCraft</a> Rust engine.</b><br>
-  Many credits to the original maintainers, <a href="https://github.com/storytold">storytold</a>.
+  <b>RORN inc Professional Editor is a commercial Android video editor built with Kotlin, Jetpack Compose, and the RORN native Rust engine.</b><br>
+  Package: <code>com.rorn.editorpro</code>
 </p>
 
 <p align="center">
@@ -33,7 +33,7 @@
 <br>
 
 <p align="center">
-  <img src="docs/images/editor.png" alt="The editor: a colour-bars test clip under the playhead with the text Made with FilmCraft on an orange band, the transport row, the timeline with lanes for captions and text, three clips on the main track with their sound, and the tools Audio, Text, Captions, Files, Blank and Aspect ratio" width="250">
+  <img src="docs/images/editor.png" alt="RORN inc editor workspace with preview, transport, timeline, and tools" width="250">
   <br>
   <sub>The editor: the preview, the transport row, a timeline with lanes for captions, text and sound, and the tools.</sub>
 </p>
@@ -73,7 +73,7 @@
 ## Text
 
 <p align="center">
-  <img src="docs/images/text-style.png" alt="The Style panel for the text Made with FilmCraft: the Presets, Font, Color and Layout tabs and six preset looks, the orange box chosen" width="250">
+  <img src="docs/images/text-style.png" alt="RORN inc text style panel" width="250">
   <br>
   <sub>Text: presets, the phone's fonts, colours and layout.</sub>
 </p>
@@ -113,7 +113,7 @@
 ## Sideways
 
 <p align="center">
-  <img src="docs/images/landscape.png" alt="The editor sideways: the transport on the left, the preview with the text Made with FilmCraft, and the timeline and tools on the right" width="500">
+  <img src="docs/images/landscape.png" alt="RORN inc landscape editor workspace" width="500">
   <br>
   <sub>Sideways, the preview sits beside the timeline.</sub>
 </p>
@@ -170,8 +170,7 @@ Build time dependencies:
 
 ## License
 
-[MIT](LICENSE-MIT) OR [Apache-2.0](LICENSE-APACHE), at your option. RORN for Android is not affiliated with Adobe;
-Premiere is a trademark of Adobe Inc.
+RORN inc software. See [LICENSE-MIT](LICENSE-MIT) or [LICENSE-APACHE](LICENSE-APACHE).
 
 <br>
 

@@ -1,4 +1,4 @@
-//! CPU implementations of the Premiere 26 video-effect catalogue added in M5.11 (see
+//! CPU implementations of the RORN Professional 26 video-effect catalogue added in M5.11 (see
 //! `rorn_project::effect::vfx` for the definitions), plus the rebuilt versions of a few core
 //! effects (Ultra Key, Lens Flare, Noise, Mosaic, Simple Text, Track Matte Key).
 //!

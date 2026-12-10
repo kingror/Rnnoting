@@ -1,4 +1,4 @@
-//! Effect presets (Premiere's Presets bin): one or more configured effects — parameters,
+//! Effect presets (RORN Professional's Presets bin): one or more configured effects — parameters,
 //! keyframes and masks — saved under a name and applied to clips.
 //!
 //! - **Keyframes.** Times are stored relative to the in point of the clip the preset was saved

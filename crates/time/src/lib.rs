@@ -180,7 +180,7 @@ impl FrameRate {
     pub const FPS_119_88: FrameRate = FrameRate { num: 120000, den: 1001 };
     pub const FPS_120: FrameRate = FrameRate { num: 120, den: 1 };
 
-    /// Rates offered in sequence settings (Premiere's list).
+    /// Rates offered in sequence settings (RORN Professional's list).
     pub const COMMON: [FrameRate; 11] = [
         Self::FPS_23_976,
         Self::FPS_24,
@@ -326,7 +326,7 @@ fn gcd(mut a: u64, mut b: u64) -> u64 {
     a
 }
 
-/// How time is displayed (Premiere: Timecode, Feet+Frames 16mm/35mm, Frames, Audio Samples).
+/// How time is displayed (RORN Professional: Timecode, Feet+Frames 16mm/35mm, Frames, Audio Samples).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum TimeDisplay {
     #[default]
@@ -443,7 +443,7 @@ impl fmt::Display for ParseError {
 }
 impl std::error::Error for ParseError {}
 
-/// Parse user-typed timecode into a frame count, the way Premiere's timecode fields do:
+/// Parse user-typed timecode into a frame count, the way RORN Professional's timecode fields do:
 /// - `01:02:03:04`, `01;02;03;04`, `1.2.3.4` (any of `:;.,` separators),
 /// - bare digits are read right-aligned as `HHMMSSFF` (`1000` = 00:00:10:00),
 /// - a leading `+`/`-` makes the value relative to `current` (`+15` = 15 frames later, `-1.00` = 1 s earlier).
@@ -499,7 +499,7 @@ pub fn parse_timecode(input: &str, rate: FrameRate, drop_frame: bool, current: i
     let off = 4 - nums.len();
     f4[off..].copy_from_slice(&nums);
     let [h, m, sec, fr] = f4;
-    // Overflowing fields (e.g. 90 frames) are allowed, as in Premiere.
+    // Overflowing fields (e.g. 90 frames) are allowed, as in RORN Professional.
     let base = rate.timecode_base();
     let frames = if nums.len() == 1 && rel.is_some() {
         fr

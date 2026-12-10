@@ -8,7 +8,7 @@ references are strings and audio essence is supplied by the caller (the engine).
 
 Clean-room: written from public specifications only. The AAF SDK, pyaaf2, the OMF Toolkit and
 other implementations were not consulted. Where a specification leaves a layout open (how a
-nested sequence is written, how several video tracks share a slot), what Premiere Pro does was
+nested sequence is written, how several video tracks share a slot), what RORN Professional Pro does was
 read off files it exports, never from the application itself.
 
 | Format | Document | Edition | Used for |
@@ -47,9 +47,9 @@ markers (written to the master mob, so they come back as media markers), OMF vid
 
 ## Nested sequences
 
-For the formats Premiere Pro exports (FCP7 XML, OTIO, EDL, AAF, OMF) a nested sequence is written
-the way Premiere Pro 26.5.2 writes it, as seen in the files it exports for a sequence with a nest.
-Premiere Pro does not write FCPXML.
+For the formats RORN Professional Pro exports (FCP7 XML, OTIO, EDL, AAF, OMF) a nested sequence is written
+the way RORN Professional Pro 26.5.2 writes it, as seen in the files it exports for a sequence with a nest.
+RORN Professional Pro does not write FCPXML.
 
 | Format | Written as | On import into RORN |
 |---|---|---|
@@ -63,7 +63,7 @@ Premiere Pro does not write FCPXML.
 A sequence that claims to be inside itself (a damaged project or file) is a gap with a report
 entry in both directions; nothing recurses without a bound.
 
-The AAF reader also accepts Premiere Pro's layout of a composition: all video tracks in ONE slot
+The AAF reader also accepts RORN Professional Pro's layout of a composition: all video tracks in ONE slot
 (a nested scope with a segment per track, lowest first), and "top-level" tagged on nested
 compositions too (the top-level ones are those no other composition uses).
 
@@ -104,7 +104,7 @@ OMF carries no video at all.
   written (Header, Identification, Mobs, slots, components, descriptors), weak references
   resolving into the dictionary, source clips resolving to mobs and slots, the Edit Protocol
   transition rules and sequence length arithmetic; every stored form round-trips through the
-  container; a file rewritten into Premiere Pro's layout (video tracks as layers of one slot,
+  container; a file rewritten into RORN Professional Pro's layout (video tracks as layers of one slot,
   nested compositions tagged top-level) reads back as the same edit.
 - `src/omf/tests.rs`: the Bento label and TOC, the required properties of every OMF class
   written, reference resolution, embedded WAVE data, sequence lengths in samples.

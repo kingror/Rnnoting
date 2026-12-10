@@ -1,4 +1,4 @@
-//! Behavioural tests of the Premiere audio-effect set: neutral settings are (delayed)
+//! Behavioural tests of the RORN Professional audio-effect set: neutral settings are (delayed)
 //! identity, output is deterministic, latency is constant and correct, and each effect does
 //! what it says on generated signals (tones, noise, impulses), plus a realtime-factor check.
 

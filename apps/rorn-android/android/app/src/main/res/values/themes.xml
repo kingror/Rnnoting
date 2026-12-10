@@ -2,8 +2,8 @@
 <resources>
     <!-- the editor's dark surface, so nothing flashes before the first frame -->
     <color name="window_background">#FF000000</color>
-    <!-- RORN blue, matching the app's accent -->
-    <color name="ic_launcher_background">#FF4069FD</color>
+    <!-- RORN neon cyan, matching the dark and light themes -->
+    <color name="ic_launcher_background">#FF00F3FF</color>
 
     <style name="Theme.RORN" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/window_background</item>

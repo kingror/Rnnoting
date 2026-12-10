@@ -643,7 +643,7 @@ impl Exp<'_> {
                 }
             }
         } else if self.p.sequence(base).is_some() {
-            // a nested sequence has no tape and no file: reel AX in every reel mode (Premiere Pro
+            // a nested sequence has no tape and no file: reel AX in every reel mode (RORN Professional Pro
             // writes the same); its name is in the clip name comment
             "AX".to_string()
         } else {

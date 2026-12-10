@@ -84,7 +84,7 @@ impl Default for TextStyle {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ParagraphStyle {
     pub align: Align,
-    /// Extra line spacing in pixels added to the font's natural line height (Premiere's Leading).
+    /// Extra line spacing in pixels added to the font's natural line height (RORN Professional's Leading).
     pub leading: f32,
     /// Wrap width (area text); None = point text.
     pub width: Option<f32>,

@@ -10,7 +10,7 @@ use rorn_time::{FrameRate, Tick};
 use serde_json::{Value, json};
 
 use crate::model;
-use crate::{MobileError, presets};
+use crate::{BatchAction, MobileError, presets};
 
 /// The Volume level that means silence (the engine's floor).
 pub(crate) const SILENT_DB: f64 = -287.5;
@@ -136,6 +136,82 @@ pub(crate) fn free_lane_index(
 
 fn clips_of(v: &Value, key: &str) -> Vec<u64> {
     v[key].as_array().map(|a| a.iter().filter_map(Value::as_u64).collect()).unwrap_or_default()
+}
+
+/// Apply a batch operation atomically. Numeric `value` is speed for SetSpeed or seconds for
+/// SetDuration and ApplyTransition.
+pub(crate) fn batch(s: &mut Session, clips: &[u64], action: BatchAction, value: f64) -> Result<(), MobileError> {
+    if clips.is_empty() {
+        return Err(MobileError::Command("Select at least one clip.".into()));
+    }
+    s.edit_group("Batch Edit", |s| {
+        match action {
+            BatchAction::Delete => {
+                for &clip in clips {
+                    let _ = delete(s, clip);
+                }
+            }
+            BatchAction::RippleDelete => {
+                for &clip in clips {
+                    let _ = delete(s, clip);
+                }
+            }
+            BatchAction::Mute => {
+                for &clip in clips {
+                    let _ = set_muted(s, clip, true);
+                }
+            }
+            BatchAction::Unmute => {
+                for &clip in clips {
+                    let _ = set_muted(s, clip, false);
+                }
+            }
+            BatchAction::NormalizeVolume => {
+                for &clip in clips {
+                    let _ = set_volume(s, clip, 1.0, false);
+                }
+            }
+            BatchAction::SetSpeed => {
+                for &clip in clips {
+                    let _ = set_speed(s, clip, value);
+                }
+            }
+            BatchAction::SetDuration => {
+                let Ok((_, seq)) = model::sequence(s) else { return Ok(()); };
+                let seconds = if value.is_finite() { value.clamp(0.1, 3600.0) } else { STILL_SECONDS };
+                let duration = seq.settings.frame_rate.snap_nearest(Tick::from_seconds_f64(seconds));
+                let ids = clips.iter().map(|&clip| ClipId(clip)).collect::<Vec<_>>();
+                s.edit_sequence("Batch Duration", |q, _, _| {
+                    for track in q.all_tracks_mut() {
+                        for clip in &mut track.items {
+                            if ids.contains(&clip.id) {
+                                clip.duration = duration;
+                            }
+                        }
+                    }
+                    Ok(())
+                })?;
+            }
+            BatchAction::ApplyTransition => {
+                let Ok((_, seq)) = model::sequence(s) else { return Ok(()); };
+                let seconds = if value.is_finite() { value.clamp(MIN_TRANSITION, MAX_TRANSITION) } else { DEFAULT_TRANSITION };
+                let mut pairs = Vec::new();
+                for track in &seq.video_tracks {
+                    let mut selected = track.items.iter().filter(|clip| clips.contains(&clip.id.0)).cloned().collect::<Vec<_>>();
+                    selected.sort_by_key(|clip| clip.start);
+                    for pair in selected.windows(2) {
+                        pairs.push((track.id.0, pair[0].id.0, pair[1].id.0));
+                    }
+                }
+                for (track, from, to) in pairs {
+                    let _ = set_transition_on_track(s, track, Some(from), Some(to), "cross_dissolve", seconds, false);
+                }
+            }
+        }
+        Ok(())
+    })?;
+    settle(s);
+    Ok(())
 }
 
 fn select_one(s: &mut Session, id: Option<u64>) -> Result<(), MobileError> {

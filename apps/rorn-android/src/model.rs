@@ -101,6 +101,14 @@ pub struct LaneInfo {
     pub kind: LaneKind,
     /// 0 for the main track, 1, 2… for overlays (higher draws on top), -1, -2… for audio lanes.
     pub index: i32,
+    pub locked: bool,
+    pub muted: bool,
+    pub solo: bool,
+    pub volume: f64,
+    pub pan: f64,
+    pub opacity: f64,
+    pub z_index: i32,
+    pub blend_mode: String,
     pub clips: Vec<ClipInfo>,
 }
 
@@ -345,7 +353,20 @@ pub(crate) fn timeline(s: &Session) -> Result<TimelineInfo, MobileError> {
     for (i, t) in seq.video_tracks.iter().enumerate().rev() {
         let clips = t.items.iter().map(|c| clip_info(s, seq, &Found { kind: TrackKind::Video, track: i, clip: c })).collect();
         let kind = if i == 0 { LaneKind::Main } else { LaneKind::Overlay };
-        lanes.push(LaneInfo { track: t.id.0, kind, index: i32::try_from(i).unwrap_or(i32::MAX), clips });
+        lanes.push(LaneInfo {
+            track: t.id.0,
+            kind,
+            index: i32::try_from(i).unwrap_or(i32::MAX),
+            locked: t.locked,
+            muted: t.muted,
+            solo: t.solo,
+            volume: t.volume_db,
+            pan: t.pan,
+            opacity: t.opacity,
+            z_index: t.z_index,
+            blend_mode: format!("{:?}", t.blend_mode).to_lowercase(),
+            clips,
+        });
     }
     for (i, t) in seq.audio_tracks.iter().enumerate().skip(1) {
         let clips: Vec<ClipInfo> =
@@ -355,7 +376,20 @@ pub(crate) fn timeline(s: &Session) -> Result<TimelineInfo, MobileError> {
             continue;
         }
         let index = -i32::try_from(i).unwrap_or(i32::MAX);
-        lanes.push(LaneInfo { track: t.id.0, kind: LaneKind::Audio, index, clips });
+        lanes.push(LaneInfo {
+            track: t.id.0,
+            kind: LaneKind::Audio,
+            index,
+            locked: t.locked,
+            muted: t.muted,
+            solo: t.solo,
+            volume: t.volume_db,
+            pan: t.pan,
+            opacity: t.opacity,
+            z_index: t.z_index,
+            blend_mode: format!("{:?}", t.blend_mode).to_lowercase(),
+            clips,
+        });
     }
     let transitions = seq
         .video_tracks

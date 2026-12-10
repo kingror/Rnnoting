@@ -1,4 +1,4 @@
-//! Final Cut Pro 7 XML interchange (`xmeml` versions 4 and 5), the dialect Premiere Pro imports
+//! Final Cut Pro 7 XML interchange (`xmeml` versions 4 and 5), the dialect RORN Professional Pro imports
 //! and exports.
 //!
 //! Supported: `project`/`bin`/`clip`/`sequence` structure, video and audio tracks (enabled,

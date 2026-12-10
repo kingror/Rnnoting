@@ -18,7 +18,7 @@
 //!
 //! a **CompositionMob** without a usage code for every nested sequence, built the same way (a
 //! clip of the nested sequence is a **SourceClip** that points at that mob, at its first slot of
-//! the clip's kind, with its start in that slot's edit units; Premiere Pro writes nested sequences
+//! the clip's kind, with its start in that slot's edit units; RORN Professional Pro writes nested sequences
 //! this way);
 //!
 //! and for every media item a **MasterMob**, a file **SourceMob** per essence (a CDCI or PCM
@@ -27,7 +27,7 @@
 //! markers on the master mob.
 //!
 //! Import reads the same structures (and the common variations: sequences inside sequences,
-//! selectors, operation groups around clips, legacy data definitions, essence groups, and Premiere
+//! selectors, operation groups around clips, legacy data definitions, essence groups, and RORN Professional
 //! Pro's one video slot holding a nested scope with a segment per video track) into RORN
 //! sequences (a composition that others use becomes a nested sequence), media items (linked by path; embedded audio is returned as WAV files for the
 //! caller to write) and markers.
@@ -44,7 +44,7 @@ use crate::comp::{self, ExtractedMedia};
 use crate::essence::MediaOptions;
 use crate::{ImportOptions, Imported, Report, Result};
 
-/// AAF export options (Premiere's AAF export dialog maps onto [`MediaOptions`]).
+/// AAF export options (RORN Professional's AAF export dialog maps onto [`MediaOptions`]).
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct AafOptions {

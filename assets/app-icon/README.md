@@ -38,7 +38,7 @@ palette and traces the ink with potrace. Licence: [LICENSE.txt](LICENSE.txt) (MI
 | `rorn-macos-512.png` | runtime Dock icon on macOS (embedded by `apps/rorn/src/main.rs`) |
 | `rorn.icns` | macOS bundle icon (`CFBundleIconFile`) |
 | `rorn.ico` | Windows icon, 16–256 px (embedded in `rorn.exe` by `apps/rorn/build.rs`) |
-| `hicolor/<size>/apps/com.rorn.studio.png`, `hicolor/scalable/…svg` | Linux icon theme, used by `packaging/linux/com.rorn.studio.desktop` |
+| `hicolor/<size>/apps/com.rorn.editorpro.png`, `hicolor/scalable/…svg` | Linux icon theme, used by `packaging/linux/com.rorn.editorpro.desktop` |
 
 The web app's `apps/rorn-web/web/favicon.png` (128 px) comes from the same artwork.
 
@@ -48,7 +48,7 @@ The web app's `apps/rorn-web/web/favicon.png` (128 px) comes from the same artwo
   icon when the app runs unbundled. A future `.app` bundle points `CFBundleIconFile` at `rorn.icns`.
 - **Windows:** `build.rs` embeds `rorn.ico` as the exe's resource icon (Explorer, Start menu,
   pinned taskbar), and the runtime icon covers the window, taskbar and Alt-Tab.
-- **Linux:** the runtime icon plus `with_app_id("com.rorn.studio")`, which Wayland matches to
+- **Linux:** the runtime icon plus `with_app_id("com.rorn.editorpro")`, which Wayland matches to
   the `.desktop` file. Install the `hicolor/` tree under `/usr/share/icons/hicolor/` and the desktop
   file under `/usr/share/applications/`.
 

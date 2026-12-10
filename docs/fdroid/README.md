@@ -5,8 +5,8 @@ builds each tagged release from source and checks it is byte-for-byte the APK on
 then ships ours (signed with our key), so people can move between F-Droid and GitHub builds without
 reinstalling.
 
-`com.rorn.studio.yml` is the recipe for
-[fdroiddata](https://gitlab.com/fdroid/fdroiddata) (`metadata/com.rorn.studio.yml`).
+`com.rorn.editorpro.yml` is the recipe for
+[fdroiddata](https://gitlab.com/fdroid/fdroiddata) (`metadata/com.rorn.editorpro.yml`).
 The store listing (title, descriptions, changelogs, icon, screenshots) is in
 `fastlane/metadata/android/en-US/` at the repository root; F-Droid reads it from there.
 

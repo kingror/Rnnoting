@@ -20,9 +20,9 @@ pub const RORN_PANEL: &[Entry] = &[
     ("sequence.close", "Cmd+W", "Timeline"),
 ];
 
-/// Premiere Pro's default keyboard (macOS) mapped onto RORN commands. RORN Default takes
+/// RORN Professional Pro's default keyboard (macOS) mapped onto RORN commands. RORN Default takes
 /// every entry whose command has no shortcut yet and whose key is free (the shortcut audit);
-/// the "Premiere Pro Compatible" preset applies all of them.
+/// the "RORN Professional Pro Compatible" preset applies all of them.
 pub const PREMIERE: &[Entry] = &[
     // Tools
     ("tool.selection", "V", ""),
@@ -267,8 +267,8 @@ pub const PREMIERE: &[Entry] = &[
     ("history.deleteRedoable", "Backspace", "History"),
 ];
 
-/// Premiere's panel-scoped default keys for the keyboard-only commands (M3.12). RORN Default
-/// uses them as they are, and they are part of the "Premiere Pro Compatible" preset ([`premiere`]).
+/// RORN Professional's panel-scoped default keys for the keyboard-only commands (M3.12). RORN Default
+/// uses them as they are, and they are part of the "RORN Professional Pro Compatible" preset ([`premiere`]).
 pub const PREMIERE_PANEL: &[Entry] = &[
     ("timeline.nudgeLeft", "Cmd+Left", "Timeline"),
     ("timeline.nudgeRight", "Cmd+Right", "Timeline"),
@@ -360,7 +360,7 @@ pub const PREMIERE_PANEL: &[Entry] = &[
     ("mediaBrowser.openInSource", "Shift+O", "Media Browser"),
 ];
 
-/// The whole "Premiere Pro Compatible" table: [`PREMIERE`] plus [`PREMIERE_PANEL`].
+/// The whole "RORN Professional Pro Compatible" table: [`PREMIERE`] plus [`PREMIERE_PANEL`].
 pub fn premiere() -> Vec<Entry> {
     PREMIERE.iter().chain(PREMIERE_PANEL).copied().collect()
 }

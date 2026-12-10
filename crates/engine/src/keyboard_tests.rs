@@ -39,7 +39,7 @@ fn target_v1(s: &mut Session) {
 #[test]
 fn shortcut_tables_have_no_key_used_twice_in_one_scope() {
     let tables: [(&str, Vec<presets::Entry>); 4] = [
-        ("Premiere", presets::premiere()),
+        ("RORN Professional", presets::premiere()),
         ("RORN panels", presets::RORN_PANEL.iter().chain(presets::PREMIERE_PANEL).copied().collect()),
         ("Final Cut", presets::FINAL_CUT.to_vec()),
         ("Avid", presets::AVID.to_vec()),
@@ -53,7 +53,7 @@ fn shortcut_tables_have_no_key_used_twice_in_one_scope() {
             }
         }
     }
-    // the RORN Default set (registry defaults + panel tables + the Premiere audit) has no
+    // the RORN Default set (registry defaults + panel tables + the RORN Professional audit) has no
     // same-context conflicts for the new commands either
     let s = Session::default();
     let new_ids: Vec<&str> = keyboard::commands().iter().map(|c| c.id).collect();
@@ -75,7 +75,7 @@ fn premiere_engine_entries_exist() {
         if ui_prefixes.iter().any(|p| id.starts_with(p)) && commands::find(id).is_none() {
             continue;
         }
-        assert!(commands::find(id).is_some(), "Premiere table names unknown engine command `{id}`");
+        assert!(commands::find(id).is_some(), "RORN Professional table names unknown engine command `{id}`");
     }
 }
 

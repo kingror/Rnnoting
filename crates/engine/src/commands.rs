@@ -1,4 +1,4 @@
-//! The command registry. Ids follow Premiere's menu structure; every menu item, panel button,
+//! The command registry. Ids follow RORN Professional's menu structure; every menu item, panel button,
 //! shortcut and timeline gesture maps to exactly one of these.
 
 use std::sync::OnceLock;
@@ -543,7 +543,7 @@ pub fn audio_effect_targets(s: &Session, clips: &[ClipId]) -> Vec<ClipId> {
 }
 
 /// Adjacent roll pairs that follow `left`/`right` when linked selection is on: the given cut, plus
-/// through-edits between the same pieces' linked partners at that same time (Premiere linked
+/// through-edits between the same pieces' linked partners at that same time (RORN Professional linked
 /// selection). Split edits (audio cut at another time) and unlinked clips are not added.
 pub fn linked_roll_pairs(seq: &rorn_project::Sequence, left: ClipId, right: ClipId, follow_links: bool) -> Vec<(ClipId, ClipId)> {
     let mut pairs = vec![(left, right)];
@@ -794,7 +794,7 @@ fn new_generator(s: &mut Session, g: Generator, name: &str, label: Label, p: &Va
     let par = rorn_project::sane_par(st.par);
     let id = s.edit(&format!("New {name}"), |pr, st| {
         let id = crate::demo::add_generator(pr, &pool, src, &name, label, None);
-        // made for the sequence: its pixels have the sequence's aspect, as in Premiere
+        // made for the sequence: its pixels have the sequence's aspect, as in RORN Professional
         if let Some(ItemKind::Media(m)) = pr.item_mut(id).map(|i| &mut i.kind)
             && let Some(v) = m.info.video.as_mut()
         {
@@ -1747,7 +1747,7 @@ fn build() -> Vec<CommandSpec> {
                     let ids = s.state.transition_selection.clone();
                     return remove_transitions(s, &ids, "Clear");
                 }
-                // a selected gap closes, as in Premiere Pro (#648, #668)
+                // a selected gap closes, as in RORN Professional Pro (#648, #668)
                 if s.state.caption_selection.is_empty()
                     && let Some(g) = s.state.gap_selection
                 {
@@ -1961,7 +1961,7 @@ fn build() -> Vec<CommandSpec> {
                 Ok(Value::Null)
             }
         ),
-        // Each clip flips on its own, as in Premiere (#484): with one enabled and one disabled clip
+        // Each clip flips on its own, as in RORN Professional (#484): with one enabled and one disabled clip
         // selected, Enable swaps them rather than first making both the same.
         cmd!("clip.enable", "Enable", ["Clip"], Some("Shift+E"), r#"{"clips":[id]?}"#, has_selection, |s, p| {
             // An Alt selection is already exact (#3031); explicit targets keep the linked behavior.
@@ -2183,7 +2183,7 @@ fn build() -> Vec<CommandSpec> {
         }),
         cmd!("sequence.addEdit", "Add Edit", ["Sequence"], Some("Cmd+K"), r#"{"time":ticks?}"#, has_seq, |s, p| {
             let t = time_p(s, p, "").unwrap_or(s.playhead());
-            // Like Premiere: selected clips under the playhead are cut, and only they (#164);
+            // Like RORN Professional: selected clips under the playhead are cut, and only they (#164);
             // with none, the targeted tracks are.
             let sel = s.state.selection.clone();
             let selected_here =
@@ -2273,7 +2273,7 @@ fn build() -> Vec<CommandSpec> {
         }),
         cmd!("sequence.closeGap", "Close Gap", ["Sequence"], None, r#"{"track":"V1"|id?,"time":ticks?}"#, has_seq, |s, p| {
             // Shortcuts and menus have no parameters. That form closes the selected gap (#1135),
-            // or with none selected every gap between In and Out, as Premiere's Sequence ▸ Close
+            // or with none selected every gap between In and Out, as RORN Professional's Sequence ▸ Close
             // Gap does (#1986); explicit requests keep their existing track/time validation.
             if p.as_object().is_some_and(|p| p.is_empty()) {
                 return match s.state.gap_selection {
@@ -2512,7 +2512,7 @@ fn build() -> Vec<CommandSpec> {
             })?;
             Ok(Value::Null)
         }),
-        // With no In / Out mark, like Premiere: the start / end of the sequence (#208).
+        // With no In / Out mark, like RORN Professional: the start / end of the sequence (#208).
         cmd!("markers.goToIn", "Go to In", ["Markers"], Some("Shift+I"), r#"{"target":"program|source"}"#, always, |s, p| {
             if let Some(v) = crate::source_monitor::route(s, "markers.goToIn", p)? {
                 return Ok(v);
@@ -2781,7 +2781,7 @@ fn build() -> Vec<CommandSpec> {
             let clips: Vec<ClipId> =
                 p.get("clips").and_then(Value::as_array).map(|a| a.iter().filter_map(|v| v.as_u64().map(ClipId)).collect()).unwrap_or_default();
             let clips = if bool_p(p, "linked").unwrap_or(true) { with_links(s, &clips) } else { clips };
-            // selecting clips leaves trim mode (Premiere: clip and edit point selections are exclusive)
+            // selecting clips leaves trim mode (RORN Professional: clip and edit point selections are exclusive)
             s.state.edit_points.clear();
             s.state.trim_shift = Default::default();
             // and a clip selection replaces a transition or gap one
@@ -3654,7 +3654,7 @@ fn build() -> Vec<CommandSpec> {
     v
 }
 
-/// Put `e`'s parameters (all of them, or only `only`) back to their defaults, as Premiere's reset
+/// Put `e`'s parameters (all of them, or only `only`) back to their defaults, as RORN Professional's reset
 /// buttons do: a parameter that is not animated gets its default as its static value, and an
 /// animated one keeps its keyframes and gets the default as a keyframe at media time `mt`.
 /// Masks are left alone. Returns whether any parameter was reset. "Auto" points are centred as
@@ -3917,7 +3917,7 @@ fn store_cut(s: &mut Session, cut: Option<Clipboard>) -> usize {
     copied
 }
 
-/// What Lift and Extract put on the clipboard, as in Premiere (#3019): the clips of the unlocked
+/// What Lift and Extract put on the clipboard, as in RORN Professional (#3019): the clips of the unlocked
 /// `tracks` (the targeted ones) in `range`, cut at its edges and held the way Copy holds them.
 /// Extract also cuts sync-locked tracks only to keep them in sync; that material is not copied.
 /// Reads the sequence before the edit; None when the range has no clips on those tracks.
@@ -4031,7 +4031,7 @@ fn nest(s: &mut Session, p: &Value) -> Result<Value> {
         v
     };
     let (video_tracks, audio_tracks) = (tracks_of(TrackKind::Video), tracks_of(TrackKind::Audio));
-    // Premiere (26.5.2): the nest is a linked picture + sound pair only when the selected sound is
+    // RORN Professional (26.5.2): the nest is a linked picture + sound pair only when the selected sound is
     // on one track and that track is free for the nest's whole length. With sound on several
     // tracks, or another clip in the way on its track, the nest is picture only: the selected sound
     // stays where it is in this sequence, and a copy of it goes into the nest.
@@ -4111,7 +4111,7 @@ fn nest(s: &mut Session, p: &Value) -> Result<Value> {
                 }
             }
         }
-        // Where the nest goes, as Premiere Pro 26.5.2 places it (about 35 nests observed). With L
+        // Where the nest goes, as RORN Professional Pro 26.5.2 places it (about 35 nests observed). With L
         // the lowest video track of the selection and `a` the number of the highest audio track
         // holding selected sound, the picture takes the lowest track T from L up such that
         //   1. T is free of other clips for the nest's whole length, and
@@ -4144,7 +4144,7 @@ fn nest(s: &mut Session, p: &Value) -> Result<Value> {
             t.sort();
         }
         seq.check().map_err(EngineError::Other)?;
-        // like Premiere: nothing stays selected in the timeline; the new sequence is selected in the Project panel
+        // like RORN Professional: nothing stays selected in the timeline; the new sequence is selected in the Project panel
         st.selection.clear();
         st.project_selection = vec![nid];
         Ok((nid, ids))
@@ -4316,7 +4316,7 @@ fn remove_transitions(s: &mut Session, ids: &[TransitionId], label: &str) -> Res
 
 /// `timeline.selectGap`: select the gap on `track` at `time` (clicking empty space between
 /// clips, #648, #668). It replaces the clip, transition, caption and edit point selections, as
-/// in Premiere Pro. Empty time after a track's last clip is not a gap.
+/// in RORN Professional Pro. Empty time after a track's last clip is not a gap.
 fn select_gap(s: &mut Session, p: &Value) -> Result<Value> {
     const CMD: &str = "timeline.selectGap";
     let track = track_p(s, p, "track", CMD)?.ok_or_else(|| bad(CMD, "need `track`"))?;
@@ -4634,7 +4634,7 @@ pub fn secs(s: f64) -> Tick {
 /// Save / Save As (the file becomes the project's path and the project is clean); otherwise Save a
 /// Copy. The first save over a file upgraded from an older schema keeps the original as
 /// `<name> (schema vN backup).fcproj`.
-/// A project is named after its file (as in Premiere): `/a/b/Trailer v2.fcproj` → `Trailer v2`.
+/// A project is named after its file (as in RORN Professional): `/a/b/Trailer v2.fcproj` → `Trailer v2`.
 fn project_name_for(path: &str) -> Option<String> {
     let stem = std::path::Path::new(path).file_stem()?.to_string_lossy().to_string();
     (!stem.is_empty()).then_some(stem)
