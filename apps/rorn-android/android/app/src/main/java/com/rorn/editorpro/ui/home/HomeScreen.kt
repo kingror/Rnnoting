@@ -72,6 +72,8 @@ import com.rorn.editorpro.ui.glyph
 import com.rorn.editorpro.ui.editor.TPS
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.text.DateFormat
+import java.util.Date
 
 /** Home: ways to start a project, the projects, and the + button. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -80,17 +82,7 @@ fun HomeScreen(vm: AppViewModel) {
     Box(Modifier.fillMaxSize().background(Fc.Black).windowInsetsPadding(WindowInsets.displayCutout.union(WindowInsets.navigationBars).only(WindowInsetsSides.Horizontal)).testTag("screen_home")) {
         Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState())) {
             HomeTopBar(vm)
-            FlowRow(
-                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 32.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                maxItemsInEachRow = 4,
-            ) {
-                QuickTile(LucideIcons.Images.glyph(), "From your photo library", "from_your_photo_library") { vm.newProject(NewProject.PhotoLibrary) }
-                QuickTile(LucideIcons.FilePlus.glyph(), "New from files", "new_from_files") { vm.newProject(NewProject.Files) }
-                QuickTile(LucideIcons.SquarePlus.glyph(), "New blank project", "new_blank_project") { vm.newProject(NewProject.Blank) }
-                QuickTile(LucideIcons.AudioLines.glyph(), "Extract audio", "extract_audio_button") { vm.newProject(NewProject.ExtractAudio) }
-            }
+            HomeDashboardUpgrade(vm)
             if (vm.projectList.isNotEmpty()) {
                 Text("Your projects", style = FcType.Header, color = Fc.Title, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp).testTag("home_your_projects_header"))
                 LazyRow(
@@ -209,10 +201,11 @@ private fun ProjectCard(vm: AppViewModel, p: ProjectEntry) {
     val poster by produceState<ImageBitmap?>(null, p.id, p.opened) {
         value = withContext(Dispatchers.IO) { runCatching { BitmapFactory.decodeFile(p.poster.absolutePath)?.asImageBitmap() }.getOrNull() }
     }
-    Column(Modifier.width(100.dp)) {
+    Column(Modifier.width(180.dp)) {
         Box(
             Modifier
-                .size(100.dp)
+                .height(112.dp)
+                .fillMaxWidth()
                 .clip(RoundedCornerShape(12.dp))
                 .background(Fc.Raised)
                 .border(1.dp, Fc.Hairline, RoundedCornerShape(12.dp))
@@ -224,6 +217,11 @@ private fun ProjectCard(vm: AppViewModel, p: ProjectEntry) {
                 Modifier.align(Alignment.TopEnd).padding(6.dp).clip(CircleShape).background(Fc.Layer1.copy(alpha = 0.7f)).padding(horizontal = 6.dp, vertical = 1.dp),
             ) {
                 Text(cardDuration(p.duration), style = FcType.Badge, color = Fc.Title)
+            }
+            Box(
+                Modifier.align(Alignment.BottomStart).padding(6.dp).clip(RoundedCornerShape(6.dp)).background(Fc.Layer1.copy(alpha = 0.78f)).padding(horizontal = 6.dp, vertical = 2.dp),
+            ) {
+                Text("${p.width}×${p.height}", style = FcType.Badge, color = Fc.AccentLight)
             }
             Box(Modifier.align(Alignment.BottomEnd).padding(4.dp)) {
                 Box(
@@ -246,6 +244,12 @@ private fun ProjectCard(vm: AppViewModel, p: ProjectEntry) {
         }
         Spacer(Modifier.height(5.dp))
         Text(p.name, style = FcType.Caption, color = Fc.Detail, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(
+            "Edited ${DateFormat.getDateInstance(DateFormat.SHORT).format(Date(p.opened))}",
+            style = FcType.Badge,
+            color = Fc.Secondary,
+            maxLines = 1,
+        )
     }
 }
 

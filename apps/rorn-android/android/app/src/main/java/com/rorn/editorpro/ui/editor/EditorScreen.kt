@@ -237,6 +237,7 @@ private fun SideBySide(ed: EditorController) {
 private fun TopBar(ed: EditorController, sideBySide: Boolean) {
     Row(Modifier.fillMaxWidth().height(FcSize.TopBar).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         FcIconButton(LucideIcons.House.glyph(), "Home", { ed.closeEditor() }, modifier = Modifier.testTag("editor_home_button"))
+        ProxyIndicator(ed.proxiesEnabled)
         Spacer(Modifier.weight(1f))
         if (sideBySide) {
             val st = ed.status
@@ -357,6 +358,12 @@ private fun Preview(ed: EditorController, modifier: Modifier) {
                 .semantics { contentDescription = "Preview" },
         ) {
             ed.picture?.let { Image(it, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
+            if (ed.panel == Panel.ScopeOverlay) {
+                ScopeOverlay(ed, Modifier.fillMaxSize())
+            }
+            if (ed.panel == Panel.Masking) {
+                MaskingGestureHandles(Modifier.fillMaxSize())
+            }
             // the text being typed, where the new clip will put it
             if (ed.typing.isNotBlank() && t != null) {
                 val k = with(density) { boxW.toPx() } / t.width.toFloat()

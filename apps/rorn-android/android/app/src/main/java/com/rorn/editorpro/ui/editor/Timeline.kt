@@ -216,6 +216,17 @@ fun Timeline(ed: EditorController, modifier: Modifier = Modifier, compact: Boole
             ) {
                 drawTimeline(geo, ed, measurer, trim, move)
             }
+            val laneData = geo.t.lanes.mapIndexed { index, lane ->
+                lane to (
+                    with(density) { geo.tops[index].toDp() } to
+                        with(density) { geo.heights[index].toDp() }
+                )
+            }
+            TrackLaneContainer(
+                ed = ed,
+                laneData = laneData,
+                modifier = Modifier.align(Alignment.TopStart),
+            )
             // the add-media button, at the right end of the main track
             val mainTop = geo.mainTop
             // only while the main track is in full view (a short timeline hides it)
@@ -468,6 +479,9 @@ private fun DrawScope.drawTimeline(g: Geometry, ed: EditorController, measurer: 
                 }
                 if (r.right < 0 || r.left > size.width) continue
                 drawClip(ed, lane, c, r, c.id == sel, dp, measurer)
+                if (c.id == sel) {
+                    drawKeyframeDiamond(r, dp, selected = true)
+                }
             }
         }
         // transitions on each video lane
@@ -494,6 +508,7 @@ private fun DrawScope.drawTimeline(g: Geometry, ed: EditorController, measurer: 
                 val c = lane.clips.firstOrNull { it.id == move.clip } ?: continue
                 val r = g.rectOf(i, c).translate(move.dx, move.dy)
                 drawClip(ed, lane, c, r, true, dp, measurer, alpha = 0.85f)
+                drawSnapGuide(r.left, g.rulerH, size.height, dp)
             }
         }
         // edge shades
@@ -704,6 +719,12 @@ private fun DrawScope.drawWave(ed: EditorController, c: ClipInfo, left: Float, r
     path.close()
     drawPath(path, fill)
     drawPath(outline, line, style = Stroke(0.66f * dp))
+    drawCanvasWaveform(
+        Rect(Offset(left, top), Offset(right, bottom)),
+        peaks,
+        dp,
+        line.copy(alpha = 0.18f),
+    )
 }
 
 /** How much of a waveform lane a full-scale peak fills (after the square root). */

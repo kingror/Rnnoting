@@ -33,6 +33,13 @@ pub mod render;
 pub mod samples;
 pub mod speech;
 pub mod text;
+pub mod keyframe;
+pub mod interpolation;
+pub mod chroma_key;
+pub mod masking;
+pub mod color;
+pub mod proxy;
+pub mod timeline_tools;
 
 use export::{ExportPlan, ExportSettings, ExportStatus};
 use model::TimelineInfo;
@@ -40,6 +47,9 @@ use presets::PresetInfo;
 use render::Renderer;
 use speech::{CaptionLook, CaptionStatus, SpeechAudio, SpeechSettings};
 use text::{Placement, TextStyle};
+use keyframe::KeyframeProperty;
+use interpolation::KeyframeCurve;
+use masking::MaskShape;
 
 uniffi::setup_scaffolding!();
 
@@ -557,6 +567,141 @@ impl MobileSession {
 
     pub fn set_muted(&self, clip: u64, muted: bool) -> Result<(), MobileError> {
         edits::set_muted(&mut self.lock(), clip, muted)
+    }
+
+    pub fn set_track_muted(&self, track: u64, muted: bool) -> Result<(), MobileError> {
+        edits::set_track_muted(&mut self.lock(), track, muted)
+    }
+
+    pub fn set_track_locked(&self, track: u64, locked: bool) -> Result<(), MobileError> {
+        edits::set_track_locked(&mut self.lock(), track, locked)
+    }
+
+    pub fn set_track_visible(&self, track: u64, visible: bool) -> Result<(), MobileError> {
+        edits::set_track_visible(&mut self.lock(), track, visible)
+    }
+
+    pub fn set_track_opacity(&self, track: u64, opacity: f64) -> Result<(), MobileError> {
+        edits::set_track_opacity(&mut self.lock(), track, opacity)
+    }
+
+    pub fn set_track_blend(&self, track: u64, mode: String) -> Result<(), MobileError> {
+        edits::set_track_blend(&mut self.lock(), track, &mode)
+    }
+
+    pub fn set_track_order(&self, track: u64, z_index: i32) -> Result<(), MobileError> {
+        edits::set_track_order(&mut self.lock(), track, z_index)
+    }
+
+    pub fn add_keyframe(&self, clip: u64, property: KeyframeProperty, time: i64, value: f64, curve: KeyframeCurve) -> Result<(), MobileError> {
+        keyframe::add(&mut self.lock(), clip, property, time, value, curve)
+    }
+
+    pub fn delete_keyframe(&self, clip: u64, property: KeyframeProperty, time: i64) -> Result<(), MobileError> {
+        keyframe::delete(&mut self.lock(), clip, property, time)
+    }
+
+    pub fn set_keyframe_curve(&self, clip: u64, property: KeyframeProperty, time: i64, curve: KeyframeCurve) -> Result<(), MobileError> {
+        keyframe::set_curve(&mut self.lock(), clip, property, time, curve)
+    }
+
+    pub fn evaluate_keyframe(&self, clip: u64, property: KeyframeProperty, time: i64) -> Result<f64, MobileError> {
+        keyframe::evaluate(&self.lock(), clip, property, time)
+    }
+
+    pub fn apply_chroma_key(&self, clip: u64) -> Result<(), MobileError> {
+        chroma_key::apply(&mut self.lock(), clip)
+    }
+
+    pub fn set_chroma_key_color(&self, clip: u64, red: f64, green: f64, blue: f64) -> Result<(), MobileError> {
+        chroma_key::set_key_color(&mut self.lock(), clip, red, green, blue)
+    }
+
+    pub fn set_chroma_key_param(&self, clip: u64, param: String, value: f64) -> Result<(), MobileError> {
+        chroma_key::set_param(&mut self.lock(), clip, &param, value)
+    }
+
+    pub fn add_mask(&self, clip: u64, shape: MaskShape, invert: bool, feather: f64) -> Result<u64, MobileError> {
+        masking::add(&mut self.lock(), clip, shape, invert, feather)
+    }
+
+    pub fn set_mask(&self, clip: u64, mask: u64, inverted: bool, feather: f64, expansion: f64) -> Result<(), MobileError> {
+        masking::set(&mut self.lock(), clip, mask, inverted, feather, expansion)
+    }
+
+    pub fn remove_mask(&self, clip: u64, mask: u64) -> Result<(), MobileError> {
+        masking::remove(&mut self.lock(), clip, mask)
+    }
+
+    pub fn apply_lumetri(&self, clip: u64) -> Result<(), MobileError> {
+        color::apply_lumetri(&mut self.lock(), clip)
+    }
+
+    pub fn set_lumetri_param(&self, clip: u64, param: String, value: f64) -> Result<(), MobileError> {
+        color::set_param(&mut self.lock(), clip, &param, value)
+    }
+
+    pub fn set_lumetri_wheel(&self, clip: u64, wheel: String, red: f64, green: f64, blue: f64) -> Result<(), MobileError> {
+        color::set_wheel(&mut self.lock(), clip, &wheel, red, green, blue)
+    }
+
+    pub fn import_lut(&self, path: String) -> Result<String, MobileError> {
+        color::import_lut(&mut self.lock(), &path)
+    }
+
+    pub fn set_lumetri_look(&self, clip: u64, lut: String) -> Result<(), MobileError> {
+        color::set_look(&mut self.lock(), clip, &lut)
+    }
+
+    pub fn read_scopes(&self) -> Result<String, MobileError> {
+        color::read_scopes(&mut self.lock())
+    }
+
+    pub fn create_proxies(&self, items: Vec<u64>, preset: String) -> Result<String, MobileError> {
+        let result = proxy::generate(&mut self.lock(), items, &preset)?;
+        Ok(serde_json::to_string(&result).unwrap_or_else(|_| "{}".to_string()))
+    }
+
+    pub fn set_proxies_enabled(&self, enabled: bool) -> Result<bool, MobileError> {
+        proxy::toggle(&mut self.lock(), enabled)
+    }
+
+    pub fn detach_proxies(&self, items: Vec<u64>) -> Result<(), MobileError> {
+        proxy::detach(&mut self.lock(), items)
+    }
+
+    pub fn proxy_presets(&self) -> Result<String, MobileError> {
+        let result = proxy::presets(&mut self.lock())?;
+        Ok(serde_json::to_string(&result).unwrap_or_else(|_| "[]".to_string()))
+    }
+
+    pub fn proxy_status(&self) -> Result<String, MobileError> {
+        let result = proxy::status(&mut self.lock())?;
+        Ok(serde_json::to_string(&result).unwrap_or_else(|_| "[]".to_string()))
+    }
+
+    pub fn cleanup_proxy_cache(&self, path: String) -> Result<u64, MobileError> {
+        proxy::cleanup_cache(std::path::Path::new(&path))
+    }
+
+    pub fn generate_audio_ducking(&self, clip: u64) -> Result<String, MobileError> {
+        timeline_tools::generate_ducking(&mut self.lock(), clip)
+    }
+
+    pub fn set_audio_type(&self, clip: u64, kind: String) -> Result<(), MobileError> {
+        timeline_tools::set_audio_type(&mut self.lock(), clip, &kind)
+    }
+
+    pub fn snap_grid(&self, num: i64, den: i64) -> Result<Vec<i64>, MobileError> {
+        timeline_tools::snap_grid(&self.lock(), num, den)
+    }
+
+    pub fn nearest_snap(&self, time: i64) -> i64 {
+        timeline_tools::nearest_snap(&self.lock(), time)
+    }
+
+    pub fn waveform_peaks(&self, clip: u64, buckets: u32) -> Result<Vec<f32>, MobileError> {
+        timeline_tools::waveform_peaks(&self.lock(), clip, buckets)
     }
 
     pub fn set_fades(&self, clip: u64, fade_in: i64, fade_out: i64) -> Result<(), MobileError> {

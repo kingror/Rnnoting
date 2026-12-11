@@ -60,6 +60,20 @@ sealed interface Panel {
     data object Captions : Panel
     /** Text to speech: new speech ([clip] empty) or saying a speech clip again. */
     data class Speech(val clip: ULong?) : Panel
+    /** Device audio picker with preview before insertion. */
+    data object AudioPicker : Panel
+    data object LayerManager : Panel
+    data object BlendMode : Panel
+    data object Keyframes : Panel
+    data object BezierEditor : Panel
+    data object ChromaKey : Panel
+    data object Masking : Panel
+    data object ColorWheels : Panel
+    data object ColorCurves : Panel
+    data object LutBrowser : Panel
+    data object ScopeOverlay : Panel
+    data object Proxy : Panel
+    data object AudioDucking : Panel
 }
 
 /** The tool bar's submenus. */
@@ -76,7 +90,7 @@ interface EditorHost {
     fun requestMicrophone(onGranted: () -> Unit)
 }
 
-enum class PickKind { PhotosAndVideos, FilesVisual, FilesAudio, ReplaceVisual, ExtractAudioVideo }
+enum class PickKind { PhotosAndVideos, FilesVisual, FilesAudio, ReplaceVisual, ExtractAudioVideo, LutFile }
 
 /**
  * The open project in the editor: the timeline as the engine last reported it, the playhead,
@@ -125,6 +139,8 @@ class EditorController(
     /** Clips selected for a single atomic batch edit. */
     var batchSelection by mutableStateOf<Set<ULong>>(emptySet())
     var batchMode by mutableStateOf(false)
+    var proxiesEnabled by mutableStateOf(false)
+        private set
 
     val media = MediaCache(engine, scope)
     private var renderer: Renderer? = null
@@ -178,6 +194,9 @@ class EditorController(
         }
 
     fun laneOf(clip: ULong): com.rorn.editorpro.core.LaneInfo? = timeline?.lanes?.firstOrNull { l -> l.clips.any { it.id == clip } }
+
+    val selectedLane: com.rorn.editorpro.core.LaneInfo?
+        get() = selectedClip?.let(::laneOf)
 
     fun isMain(clip: ULong): Boolean = laneOf(clip)?.kind == LaneKind.MAIN
 
@@ -451,6 +470,17 @@ class EditorController(
         host.pick(kind) { uris -> if (uris.isNotEmpty()) importAndAdd(uris, audio = kind == PickKind.FilesAudio) }
     }
 
+    fun openAudioPicker() {
+        submenu = Submenu.None
+        panel = Panel.AudioPicker
+    }
+
+    fun hostPickForAudio() {
+        host.pick(PickKind.FilesAudio) { uris ->
+            if (uris.isNotEmpty()) importAndAdd(uris, audio = true)
+        }
+    }
+
     /** Add picked pictures and videos on an overlay track. */
     fun addOverlayMedia() {
         host.pick(PickKind.PhotosAndVideos) { uris ->
@@ -533,6 +563,99 @@ class EditorController(
 
     fun setVolume(v: Double) = withSelected { c -> quickEdit { setVolume(c.id, v, true) } }
     fun setMuted(m: Boolean) = withSelected { c -> edit { setMuted(c.id, m) } }
+    fun setTrackMuted(track: ULong, muted: Boolean) = edit { setTrackMuted(track, muted) }
+    fun setTrackLocked(track: ULong, locked: Boolean) = edit { setTrackLocked(track, locked) }
+    fun setTrackVisible(track: ULong, visible: Boolean) = edit { setTrackVisible(track, visible) }
+    fun setTrackOpacity(track: ULong, opacity: Double) = quickEdit { setTrackOpacity(track, opacity) }
+    fun setTrackBlend(track: ULong, mode: String) = edit { setTrackBlend(track, mode) }
+    fun setTrackOrder(track: ULong, zIndex: Int) = edit { setTrackOrder(track, zIndex) }
+    fun addKeyframe(property: com.rorn.editorpro.core.KeyframeProperty, value: Double) {
+        val c = selectedClip ?: return
+        edit { addKeyframe(c.id, property, playhead, value, com.rorn.editorpro.core.KeyframeCurve.CUBIC_BEZIER) }
+    }
+    fun deleteKeyframe(property: com.rorn.editorpro.core.KeyframeProperty) {
+        val c = selectedClip ?: return
+        edit { deleteKeyframe(c.id, property, playhead) }
+    }
+    fun setKeyframeCurve(property: com.rorn.editorpro.core.KeyframeProperty, curve: com.rorn.editorpro.core.KeyframeCurve) {
+        val c = selectedClip ?: return
+        edit { setKeyframeCurve(c.id, property, playhead, curve) }
+    }
+    suspend fun evaluateKeyframe(property: com.rorn.editorpro.core.KeyframeProperty): Double =
+        selectedClip?.let { c -> runCatching { engine.command { evaluateKeyframe(c.id, property, playhead) } }.getOrDefault(0.0) } ?: 0.0
+    fun applyChromaKey() = selectedClip?.let { c -> edit { applyChromaKey(c.id) } }
+    fun setChromaColor(red: Double, green: Double, blue: Double) =
+        selectedClip?.let { c -> quickEdit { setChromaKeyColor(c.id, red, green, blue) } }
+    fun setChromaParam(param: String, value: Double) =
+        selectedClip?.let { c -> quickEdit { setChromaKeyParam(c.id, param, value) } }
+    fun addMask(shape: com.rorn.editorpro.core.MaskShape, invert: Boolean = false, feather: Double = 0.0) =
+        selectedClip?.let { c -> edit { addMask(c.id, shape, invert, feather) } }
+    fun setMask(mask: ULong, invert: Boolean, feather: Double, expansion: Double) =
+        selectedClip?.let { c -> edit { setMask(c.id, mask, invert, feather, expansion) } }
+    fun applyLumetri() = selectedClip?.let { c -> edit { applyLumetri(c.id) } }
+    fun setLumetriParam(param: String, value: Double) =
+        selectedClip?.let { c -> quickEdit { setLumetriParam(c.id, param, value) } }
+    fun setLumetriWheel(wheel: String, red: Double, green: Double, blue: Double) =
+        selectedClip?.let { c -> quickEdit { setLumetriWheel(c.id, wheel, red, green, blue) } }
+    fun pickLut(onImported: (String) -> Unit) {
+        host.pick(PickKind.LutFile) { uris ->
+            val uri = uris.firstOrNull() ?: return@pick
+            scope.launch {
+                busy = "Importing LUT…"
+                try {
+                    val file = withContext(Dispatchers.IO) { projects.importUri(project, uri) }
+                    val reference = engine.command { importLut(file.absolutePath) }
+                    onImported(reference)
+                } catch (e: Exception) {
+                    host.tell(e.userMessage)
+                } finally {
+                    busy = null
+                }
+            }
+        }
+    }
+    fun setLumetriLook(lut: String) =
+        selectedClip?.let { c -> edit { setLumetriLook(c.id, lut) } }
+    suspend fun scopeJson(): String =
+        runCatching { engine.command { readScopes() } }.getOrDefault("{}")
+    fun setProxiesEnabled(enabled: Boolean) {
+        scope.launch {
+            runCatching { engine.command { setProxiesEnabled(enabled) } }
+                .onSuccess { proxiesEnabled = it }
+                .onFailure { host.tell(it.userMessage) }
+        }
+    }
+    fun createProxies(preset: String) {
+        val items = timeline?.lanes.orEmpty().flatMap { lane -> lane.clips.map { it.item } }.distinct()
+        if (items.isEmpty()) return
+        scope.launch {
+            runCatching { engine.command { createProxies(items, preset) } }
+                .onFailure { host.tell(it.userMessage) }
+        }
+    }
+    fun detachSelectedProxies() {
+        val items = selectedClip?.let { c -> listOf(c.item) } ?: emptyList()
+        if (items.isEmpty()) return
+        edit { detachProxies(items) }
+    }
+    suspend fun proxyStatus(): String =
+        runCatching { engine.command { proxyStatus() } }.getOrDefault("[]")
+    fun cleanupProxyCache() {
+        scope.launch {
+            val count = runCatching {
+                engine.command { cleanupProxyCache(java.io.File(project.mediaDir, "Proxies").absolutePath) }
+            }.getOrDefault(0u)
+            if (count > 0u) host.tell("$count temporary proxy file${if (count == 1u) "" else "s"} cleaned.")
+        }
+        fun generateAudioDucking() {
+            selectedClip?.let { c -> edit { generateAudioDucking(c.id) } }
+        }
+        fun setSelectedAudioType(kind: String) {
+            selectedClip?.let { c -> edit { setAudioType(c.id, kind) } }
+        }
+        suspend fun snapGrid(): List<Long> =
+            runCatching { engine.command { snapGrid(rateNum, rateDen).map { it } } }.getOrDefault(emptyList())
+    }
     fun setFades(fadeIn: Long, fadeOut: Long) = withSelected { c -> edit { setFades(c.id, fadeIn, fadeOut) } }
     fun setOpacity(v: Double, all: Boolean = false) = withSelected { c -> quickEdit { setOpacity(c.id, v, !all, all) } }
     fun setFilter(id: String, amount: Double, merge: Boolean, all: Boolean = false) = withSelected { c -> quickEdit { setFilter(c.id, id, amount, merge, all) } }

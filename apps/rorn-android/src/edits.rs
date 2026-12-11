@@ -5,7 +5,7 @@
 //! along with it, whole.
 
 use rorn_engine::{EngineError, Session};
-use rorn_project::{ClipId, EffectInstance, ItemId, ParamValue, TrackItem, TrackKind, Transition, TransitionId};
+use rorn_project::{ClipId, EffectInstance, ItemId, ParamValue, TrackBlendMode, TrackId, TrackItem, TrackKind, Transition, TransitionId};
 use rorn_time::{FrameRate, Tick};
 use serde_json::{Value, json};
 
@@ -622,6 +622,81 @@ pub(crate) fn set_muted(s: &mut Session, id: u64, muted: bool) -> Result<(), Mob
     let a = sound_clip(s, id)?;
     s.edit_sequence(if muted { "Mute" } else { "Unmute" }, |q, _, _| {
         q.find_item_mut(a.id).map(|x| x.1).ok_or_else(|| other("clip gone"))?.enabled = !muted;
+        Ok(())
+    })?;
+    settle(s);
+    Ok(())
+}
+
+pub(crate) fn set_track_muted(s: &mut Session, track: u64, muted: bool) -> Result<(), MobileError> {
+    s.edit_sequence(if muted { "Mute track" } else { "Unmute track" }, |q, _, _| {
+        q.track_mut(TrackId(track))
+            .ok_or_else(|| other("track gone"))?
+            .muted = muted;
+        Ok(())
+    })?;
+    settle(s);
+    Ok(())
+}
+
+pub(crate) fn set_track_locked(s: &mut Session, track: u64, locked: bool) -> Result<(), MobileError> {
+    s.edit_sequence(if locked { "Lock track" } else { "Unlock track" }, |q, _, _| {
+        q.track_mut(TrackId(track))
+            .ok_or_else(|| other("track gone"))?
+            .locked = locked;
+        Ok(())
+    })?;
+    settle(s);
+    Ok(())
+}
+
+pub(crate) fn set_track_visible(s: &mut Session, track: u64, visible: bool) -> Result<(), MobileError> {
+    s.edit_sequence(if visible { "Show track" } else { "Hide track" }, |q, _, _| {
+        q.track_mut(TrackId(track))
+            .ok_or_else(|| other("track gone"))?
+            .enabled = visible;
+        Ok(())
+    })?;
+    settle(s);
+    Ok(())
+}
+
+pub(crate) fn set_track_opacity(s: &mut Session, track: u64, opacity: f64) -> Result<(), MobileError> {
+    s.edit_sequence("Set track opacity", |q, _, _| {
+        q.track_mut(TrackId(track))
+            .ok_or_else(|| other("track gone"))?
+            .opacity = opacity.clamp(0.0, 1.0);
+        Ok(())
+    })?;
+    settle(s);
+    Ok(())
+}
+
+pub(crate) fn set_track_blend(s: &mut Session, track: u64, mode: &str) -> Result<(), MobileError> {
+    let blend = match mode.to_lowercase().as_str() {
+        "add" => TrackBlendMode::Add,
+        "multiply" => TrackBlendMode::Multiply,
+        "screen" => TrackBlendMode::Screen,
+        "overlay" => TrackBlendMode::Overlay,
+        "darken" => TrackBlendMode::Darken,
+        "lighten" => TrackBlendMode::Lighten,
+        _ => TrackBlendMode::Normal,
+    };
+    s.edit_sequence("Set track blend mode", |q, _, _| {
+        q.track_mut(TrackId(track))
+            .ok_or_else(|| other("track gone"))?
+            .blend_mode = blend;
+        Ok(())
+    })?;
+    settle(s);
+    Ok(())
+}
+
+pub(crate) fn set_track_order(s: &mut Session, track: u64, z_index: i32) -> Result<(), MobileError> {
+    s.edit_sequence("Set track order", |q, _, _| {
+        q.track_mut(TrackId(track))
+            .ok_or_else(|| other("track gone"))?
+            .z_index = z_index;
         Ok(())
     })?;
     settle(s);

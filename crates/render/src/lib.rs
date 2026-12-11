@@ -12,6 +12,7 @@
 pub mod audio;
 pub mod audio_fx;
 pub mod blend;
+pub mod compositor;
 pub mod color_match;
 pub mod colorman;
 pub mod effects;
@@ -182,7 +183,9 @@ pub(crate) fn render_seq_tracks(project: &Project, seq: &Sequence, t: Tick, opts
         return canvas.into_image();
     }
     let tc = format_time(t, seq.settings.frame_rate, seq.settings.drop_frame, TimeDisplay::Timecode, seq.settings.sample_rate as i64);
-    for (ti, track) in seq.video_tracks.iter().enumerate() {
+    let mut ordered_tracks: Vec<(usize, &rorn_project::Track)> = seq.video_tracks.iter().enumerate().collect();
+    ordered_tracks.sort_by_key(|(ti, track)| (track.z_index, *ti));
+    for (ti, track) in ordered_tracks {
         // A cancelled frame job (playback moved on) stops here; its result is discarded.
         if rorn_media::cancel::cancelled() {
             return canvas.into_image();
@@ -221,7 +224,8 @@ pub(crate) fn render_seq_tracks(project: &Project, seq: &Sequence, t: Tick, opts
             } else {
                 transitions::apply_scaled(&tr.effect, &la, &lb, p, opts.scale)
             };
-            blend::composite(canvas.get(), &mixed, 1.0, bl);
+            let track_blend = compositor::track_blend(track.blend_mode);
+            blend::composite(canvas.get(), &mixed, track.opacity as f32, if track_blend == Blend::Normal { bl } else { track_blend });
             continue;
         }
         let Some(item) = track.item_at(t) else { continue };
@@ -239,23 +243,27 @@ pub(crate) fn render_seq_tracks(project: &Project, seq: &Sequence, t: Tick, opts
                 canvas.set(adj);
             } else {
                 let mut out = below;
-                blend::composite(&mut out, &adj, 1.0, bl);
+                let track_blend = compositor::track_blend(track.blend_mode);
+                blend::composite(&mut out, &adj, track.opacity as f32, if track_blend == Blend::Normal { bl } else { track_blend });
                 canvas.set(out);
             }
             continue;
         }
         match item_layer_ex(project, seq, item, t, opts, sources, LayerWant { tc: &tc, allow_region: true }) {
             Some(Layer::Full { image, opacity, blend: bl, opaque }) => {
-                if canvas.is_empty() && opaque && opacity == 1.0 && bl == Blend::Normal && (image.w, image.h) == (w, h) {
+                let track_blend = compositor::track_blend(track.blend_mode);
+                if canvas.is_empty() && opaque && opacity == 1.0 && track.opacity == 1.0 && bl == Blend::Normal && track_blend == Blend::Normal && (image.w, image.h) == (w, h) {
                     // mixing an opaque layer over transparent black gives the layer itself
                     canvas.set(image);
                 } else {
-                    blend::composite(canvas.get(), &image, opacity, bl);
+                    let track_blend = compositor::track_blend(track.blend_mode);
+                    blend::composite(canvas.get(), &image, opacity * track.opacity as f32, if track_blend == Blend::Normal { bl } else { track_blend });
                     pool::recycle_f32(image.px);
                 }
             }
             Some(Layer::Region { image, x, y, opacity, blend: bl }) => {
-                blend::composite_at(canvas.get(), &image, x, y, opacity, bl);
+                let track_blend = compositor::track_blend(track.blend_mode);
+                blend::composite_at(canvas.get(), &image, x, y, opacity * track.opacity as f32, if track_blend == Blend::Normal { bl } else { track_blend });
                 pool::recycle_f32(image.px);
             }
             None => {}

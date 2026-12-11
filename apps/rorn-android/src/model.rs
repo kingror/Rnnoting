@@ -101,6 +101,7 @@ pub struct LaneInfo {
     pub kind: LaneKind,
     /// 0 for the main track, 1, 2… for overlays (higher draws on top), -1, -2… for audio lanes.
     pub index: i32,
+    pub enabled: bool,
     pub locked: bool,
     pub muted: bool,
     pub solo: bool,
@@ -357,6 +358,7 @@ pub(crate) fn timeline(s: &Session) -> Result<TimelineInfo, MobileError> {
             track: t.id.0,
             kind,
             index: i32::try_from(i).unwrap_or(i32::MAX),
+            enabled: t.enabled,
             locked: t.locked,
             muted: t.muted,
             solo: t.solo,
@@ -380,6 +382,7 @@ pub(crate) fn timeline(s: &Session) -> Result<TimelineInfo, MobileError> {
             track: t.id.0,
             kind: LaneKind::Audio,
             index,
+            enabled: t.enabled,
             locked: t.locked,
             muted: t.muted,
             solo: t.solo,

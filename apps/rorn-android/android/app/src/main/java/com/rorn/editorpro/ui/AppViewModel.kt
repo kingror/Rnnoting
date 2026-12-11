@@ -28,11 +28,11 @@ import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.rorn.editorpro.ui.ThemeMode
+import com.rorn.editorpro.ui.startup.StartupInitializer
 
 /** The screens. */
 enum class Screen { Home, Editor, Export, Settings, About, Licences }
@@ -73,6 +73,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app), EditorHost {
     var initializing by mutableStateOf(true)
         private set
     val projects = Projects(app)
+    private val startupInitializer = StartupInitializer(app, projects)
+    val startupProgress = startupInitializer.progress
 
     var screen by mutableStateOf(Screen.Home)
         private set
@@ -104,40 +106,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app), EditorHost {
 
     init {
         viewModelScope.launch {
-            initializationLabel = "Loading native RORN engine"
-            initializationProgress = 0.08f
-            val engineResult = getApplication<RornApplication>().engine.await()
-            initializationProgress = 0.25f
-
-            engineResult.onSuccess { engine = it }.onFailure { engineProblem = it.userMessage }
-            initializationLabel = "Opening projects and cache"
-            withContext(Dispatchers.IO) { projectList = projects.list() }
-            initializationProgress = 0.55f
-
-            initializationLabel = "Indexing recent media"
-            withContext(Dispatchers.IO) {
-                val resolver = getApplication<Application>().contentResolver
-                resolver.query(
-                    MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
-                    arrayOf(MediaStore.MediaColumns._ID),
-                    null,
-                    null,
-                    "${MediaStore.MediaColumns.DATE_ADDED} DESC",
-                )?.use { it.moveToPosition(minOf(12, it.count - 1).coerceAtLeast(-1)) }
-                resolver.query(
-                    MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
-                    arrayOf(MediaStore.MediaColumns._ID),
-                    null,
-                    null,
-                    "${MediaStore.MediaColumns.DATE_ADDED} DESC",
-                )?.use { it.moveToPosition(minOf(12, it.count - 1).coerceAtLeast(-1)) }
+            startupProgress.collect {
+                initializationProgress = it.progress
+                initializationLabel = it.stageLabel
             }
-            initializationProgress = 0.85f
-
-            initializationLabel = "Warming preview pipeline"
-            delay(180)
-            initializationProgress = 1f
-            delay(220)
+        }
+        viewModelScope.launch {
+            val result = startupInitializer.run()
+            engine = result.engine
+            engineProblem = result.engineError
+            projectList = result.projects
             initializing = false
         }
     }

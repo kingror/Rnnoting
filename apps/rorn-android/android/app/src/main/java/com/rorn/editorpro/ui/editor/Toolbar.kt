@@ -127,6 +127,7 @@ private fun addTools(ed: EditorController) = listOf(
 )
 
 private fun addAudioTools(ed: EditorController) = listOf(
+    Tool("editor_tool_gallery_audio", "Gallery audio", LucideIcons.Music.glyph()) { ed.openAudioPicker() },
     Tool("editor_tool_voiceover", "Voiceover", LucideIcons.Mic.glyph()) { ed.submenu = Submenu.None; ed.panel = Panel.Voiceover },
     Tool("editor_tool_text_to_speech", "Text to speech", LucideIcons.Speech.glyph()) { ed.submenu = Submenu.None; ed.panel = Panel.Speech(null) },
     Tool("editor_tool_extract_audio_file", "Extract audio", LucideIcons.AudioLines.glyph()) { ed.extractAudioFromFile() },
@@ -153,6 +154,17 @@ private fun clipTools(ed: EditorController, c: ClipInfo): List<Tool> {
         Tool("editor_tool_filters", "Filters", LucideIcons.SwatchBook.glyph()) { ed.panel = Panel.Filters },
         if (onMain) Tool("editor_tool_effects", "Effects", LucideIcons.WandSparkles.glyph()) { ed.panel = Panel.Effects } else null,
         Tool("editor_tool_opacity", "Opacity", Glyphs.Checker) { ed.panel = Panel.Opacity },
+        Tool("editor_tool_keyframes", "Keyframes", LucideIcons.Timer.glyph()) { ed.panel = Panel.Keyframes },
+        Tool("editor_tool_layers", "Layers", LucideIcons.Layers.glyph()) { ed.panel = Panel.LayerManager },
+        Tool("editor_tool_blend", "Blend", LucideIcons.Blend.glyph()) { ed.panel = Panel.BlendMode },
+        Tool("editor_tool_chroma", "Chroma Key", LucideIcons.Snowflake.glyph()) { ed.panel = Panel.ChromaKey },
+        Tool("editor_tool_mask", "Mask", LucideIcons.SquareDashed.glyph()) { ed.panel = Panel.Masking },
+        Tool("editor_tool_color_wheels", "Wheels", LucideIcons.SwatchBook.glyph()) { ed.panel = Panel.ColorWheels },
+        Tool("editor_tool_color_curves", "Curves", LucideIcons.ChartSpline.glyph()) { ed.panel = Panel.ColorCurves },
+        Tool("editor_tool_lut", "LUT", LucideIcons.Layers.glyph()) { ed.panel = Panel.LutBrowser },
+        Tool("editor_tool_scopes", "Scopes", LucideIcons.ChartSpline.glyph()) { ed.panel = Panel.ScopeOverlay },
+        Tool("editor_tool_proxy", "Proxy", LucideIcons.Gauge.glyph()) { ed.panel = Panel.Proxy },
+        Tool("editor_tool_ducking", "Ducking", LucideIcons.ChartSpline.glyph()) { ed.panel = Panel.AudioDucking },
         // Lucide names these by their axis line: "flip-vertical-2" has left/right arrows (a mirror)
         // one-tap toggles with no on/off look: the preview shows which way the picture faces
         Tool("editor_tool_flip_h", "Mirror", LucideIcons.FlipVertical2.glyph()) { ed.toggleMirror() },

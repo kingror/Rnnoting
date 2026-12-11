@@ -86,10 +86,22 @@ fun EditorPanel(ed: EditorController, panel: Panel, modifier: Modifier = Modifie
         Panel.Voiceover -> VoiceoverPanel(ed, close, modifier)
         Panel.Captions -> CaptionsPanel(ed, close, modifier)
         is Panel.Speech -> SpeechPanel(ed, panel, close, modifier)
+        Panel.AudioPicker -> AudioPickerSheet(ed, close, modifier)
+        Panel.LayerManager -> LayerManagerSheet(ed, close, modifier)
+        Panel.BlendMode -> BlendModeOpacityPanel(ed, close, modifier)
+        Panel.Keyframes -> KeyframePanel(ed, close, modifier)
+        Panel.BezierEditor -> BezierCurveEditorSheet(ed, close, modifier)
+        Panel.ChromaKey -> ChromaKeyPanel(ed, close, modifier)
+        Panel.Masking -> MaskingPanel(ed, close, modifier)
+        Panel.ColorWheels -> ColorWheelsPanel(ed, close, modifier)
+        Panel.ColorCurves -> ColorCurveEditor(ed, close, modifier)
+        Panel.LutBrowser -> LutBrowserPanel(ed, close, modifier)
+        Panel.Proxy -> ProxyPanel(ed, close, modifier)
+        Panel.AudioDucking -> AudioDuckingPanel(ed, close, modifier)
         is Panel.TextInput -> {}
     }
     // a panel whose clip went away closes
-    val standalone = panel is Panel.Transitions || panel == Panel.AspectRatio || panel == Panel.Voiceover || panel is Panel.TextInput || panel == Panel.Captions || panel is Panel.Speech
+    val standalone = panel is Panel.Transitions || panel == Panel.AspectRatio || panel == Panel.Voiceover || panel is Panel.TextInput || panel == Panel.Captions || panel is Panel.Speech || panel == Panel.AudioPicker || panel == Panel.LayerManager || panel == Panel.BlendMode || panel == Panel.Keyframes || panel == Panel.BezierEditor || panel == Panel.ChromaKey || panel == Panel.Masking || panel == Panel.ColorWheels || panel == Panel.ColorCurves || panel == Panel.LutBrowser || panel == Panel.ScopeOverlay || panel == Panel.Proxy || panel == Panel.AudioDucking
     if (clip == null && !standalone) {
         LaunchedEffect(Unit) { ed.panel = null }
     }

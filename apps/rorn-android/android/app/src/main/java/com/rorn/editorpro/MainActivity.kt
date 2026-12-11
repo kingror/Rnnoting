@@ -19,6 +19,7 @@ import androidx.core.content.IntentCompat
 import androidx.lifecycle.lifecycleScope
 import com.rorn.editorpro.ui.AppRoot
 import com.rorn.editorpro.ui.AppViewModel
+import com.rorn.editorpro.ui.MediaPermissionHandler
 import com.rorn.editorpro.ui.RornTheme
 import com.rorn.editorpro.ui.NewProject
 import com.rorn.editorpro.ui.PickRequest
@@ -45,7 +46,12 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
         super.onCreate(savedInstanceState)
         window.isNavigationBarContrastEnforced = false
-        setContent { RornTheme(vm.themeMode) { AppRoot(vm) } }
+        setContent {
+            RornTheme(vm.themeMode) {
+                AppRoot(vm)
+                MediaPermissionHandler(isHomeReady = !vm.initializing)
+            }
+        }
         lifecycleScope.launch { for (r in vm.pickRequests) launchPicker(r) }
         lifecycleScope.launch { for (r in vm.micRequests) askMicrophone(r) }
         lifecycleScope.launch {
@@ -87,6 +93,7 @@ class MainActivity : ComponentActivity() {
                 PickKind.ExtractAudioVideo -> pickOneVisual.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
                 PickKind.FilesVisual -> openDocuments.launch(arrayOf("image/*", "video/*"))
                 PickKind.FilesAudio -> openDocuments.launch(arrayOf("audio/*"))
+                PickKind.LutFile -> openDocuments.launch(arrayOf("*/*"))
             }
         }
     }
