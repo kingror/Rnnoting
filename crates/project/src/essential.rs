@@ -768,6 +768,7 @@ mod tests {
             duration: Tick(1000),
             source_in: Tick::ZERO,
             speed: 1.0,
+            speed_ramp: None,
             reverse: false,
             maintain_pitch: false,
             enabled: true,

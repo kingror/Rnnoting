@@ -200,13 +200,27 @@ pub fn split_track_at(track: &mut Track, t: Tick, ctx: &mut EditCtx, links: &mut
     let idx = track.items.iter().position(|i| i.start < t && t < i.end())?;
     let left = &mut track.items[idx];
     let mut right = left.clone();
+    let original_duration = left.duration;
     let cut = t - left.start;
+    let ramp_phase = left.speed_ramp.as_ref().map(|r| r.phase_at_elapsed(cut, original_duration));
+    let ramp_offset = left.speed_ramp.as_ref().map(|r| r.source_offset_at(cut, original_duration));
+    let ramp_total = left.speed_ramp.as_ref().map(|r| r.source_duration);
     left.duration = cut;
     let new_id = ClipId(ctx.alloc());
     right.id = new_id;
     right.start = t;
     right.duration -= cut;
-    if !right.reverse && right.frame_hold.is_none() {
+    if let (Some(ramp), Some(phase), Some(offset), Some(total)) = (left.speed_ramp.as_ref(), ramp_phase, ramp_offset, ramp_total) {
+        let left_ramp = ramp.slice(0.0, phase)?;
+        let right_ramp = ramp.slice(phase, 1.0)?;
+        if !right.reverse {
+            right.source_in += offset;
+        } else {
+            left.source_in += total - offset;
+        }
+        track.items[idx].speed_ramp = Some(left_ramp);
+        right.speed_ramp = Some(right_ramp);
+    } else if !right.reverse && right.frame_hold.is_none() {
         right.source_in += Tick((cut.0 as f64 * right.speed.abs()).round() as i64);
     } else if right.reverse {
         // reversed: the left piece now shows the later media; keep content continuous
@@ -814,7 +828,8 @@ pub fn clamp_trim(seq: &Sequence, clip: ClipId, edge: Edge, mode: TrimMode, delt
     let tr = seq.track(tid).ok_or(EditError::NoTrack(tid))?;
     let (prev_end, next_start) = neighbours(tr, clip);
     let media = media_len(ctx, it);
-    let speed = it.speed.abs().max(1e-9);
+    let start_speed = it.speed_ramp.as_ref().map(|r| r.endpoint_speed(false)).unwrap_or(it.speed.abs()).max(1e-9);
+    let end_speed = it.speed_ramp.as_ref().map(|r| r.endpoint_speed(true)).unwrap_or(it.speed.abs()).max(1e-9);
     let mut d = delta;
     match edge {
         Edge::In => {
@@ -825,7 +840,7 @@ pub fn clamp_trim(seq: &Sequence, clip: ClipId, edge: Edge, mode: TrimMode, delt
                 (true, None) => Tick::MAX,
                 (false, _) => head(ctx, it),
             };
-            let max_ext = if handle == Tick::MAX { Tick::MAX } else { Tick((handle.0 as f64 / speed).floor() as i64) };
+            let max_ext = if handle == Tick::MAX { Tick::MAX } else { Tick((handle.0 as f64 / start_speed).floor() as i64) };
             let lo = if mode == TrimMode::Regular { (-(it.start - prev_end)).max(-max_ext) } else { -max_ext };
             let hi = it.duration - ctx.min_duration;
             // a frame hold needs no source head, but a Regular trim still stops at the previous clip
@@ -841,9 +856,9 @@ pub fn clamp_trim(seq: &Sequence, clip: ClipId, edge: Edge, mode: TrimMode, delt
             let mut hi = if mode == TrimMode::Regular { next_start - it.end() } else { Tick::MAX };
             if it.reverse && it.frame_hold.is_none() {
                 // a reversed clip's Out edge consumes media before source_in
-                hi = hi.min(Tick((head(ctx, it).0 as f64 / speed).floor() as i64));
+                hi = hi.min(Tick((head(ctx, it).0 as f64 / end_speed).floor() as i64));
             } else if let Some(m) = media {
-                let remain = Tick(((m - it.source_out()).0 as f64 / speed).floor() as i64);
+                let remain = Tick(((m - it.source_out()).0 as f64 / end_speed).floor() as i64);
                 hi = hi.min(remain);
             }
             d = d.clamp(lo, hi.max(lo));
@@ -857,6 +872,67 @@ pub fn clamp_trim(seq: &Sequence, clip: ClipId, edge: Edge, mode: TrimMode, delt
 /// move), and, for the In edge with `move_start`, where it starts. The trims and the timeline's
 /// live trim preview share it, so the preview shows the media the edit will keep (#374).
 pub fn move_edge(it: &mut TrackItem, edge: Edge, d: Tick, move_start: bool) {
+    if let Some(ramp) = it.speed_ramp.clone() {
+        let duration = it.duration;
+        match edge {
+            Edge::In if d > Tick::ZERO => {
+                let phase = ramp.phase_at_elapsed(d, duration);
+                let consumed = ramp.source_offset_at(d, duration);
+                if let Some(sliced) = ramp.slice(phase, 1.0) {
+                    if !it.reverse {
+                        it.source_in += consumed;
+                    }
+                    it.speed_ramp = Some(sliced);
+                    it.duration -= d;
+                    if move_start {
+                        it.start += d;
+                    }
+                    return;
+                }
+            }
+            Edge::In if d < Tick::ZERO => {
+                let extra = Tick((-(d.0 as f64) * ramp.endpoint_speed(false)).round().clamp(1.0, i64::MAX as f64) as i64);
+                if let Some(extended) = ramp.extend_start(extra) {
+                    if !it.reverse {
+                        it.source_in -= extra;
+                    }
+                    it.speed_ramp = Some(extended);
+                    it.duration -= d;
+                    if move_start {
+                        it.start += d;
+                    }
+                    return;
+                }
+            }
+            Edge::Out if d < Tick::ZERO => {
+                let new_duration = duration + d;
+                let phase = ramp.phase_at_elapsed(new_duration, duration);
+                let consumed = ramp.source_offset_at(new_duration, duration);
+                if let Some(sliced) = ramp.slice(0.0, phase) {
+                    if it.reverse {
+                        it.source_in += ramp.source_duration - consumed;
+                    }
+                    it.speed_ramp = Some(sliced);
+                    it.duration = new_duration;
+                    return;
+                }
+            }
+            Edge::Out if d > Tick::ZERO => {
+                let extra = Tick((d.0 as f64 * ramp.endpoint_speed(true)).round().clamp(1.0, i64::MAX as f64) as i64);
+                if let Some(extended) = ramp.extend_end(extra) {
+                    if it.reverse {
+                        it.source_in -= extra;
+                    }
+                    it.speed_ramp = Some(extended);
+                    it.duration += d;
+                    return;
+                }
+            }
+            _ => {}
+        }
+        it.speed = (ramp.source_duration.0 as f64 / duration.0.max(1) as f64).clamp(0.1, 10.0);
+        it.speed_ramp = None;
+    }
     let speed = it.speed.abs();
     match edge {
         Edge::In => {
@@ -1293,6 +1369,7 @@ pub fn set_speed_group(seq: &mut Sequence, clips: &[ClipId], speed: f64, reverse
         let delta = new_dur - it.duration;
         let (_, it) = work.find_item_mut(*clip).ok_or(EditError::NoItem(*clip))?;
         it.speed = speed;
+        it.speed_ramp = None;
         it.reverse = reverse;
         it.duration = new_dur;
         let frame = work.settings.frame_rate.frame_duration();

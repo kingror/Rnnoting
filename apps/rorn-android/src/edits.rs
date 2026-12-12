@@ -409,7 +409,7 @@ fn main_end(s: &Session) -> rorn_engine::Result<Tick> {
 /// after `at` moves by as much as the main track grew or shrank, never back over the item before it
 /// on its lane. The captions follow their footage afterwards (`speech::follow_main`). Several undo
 /// steps: call it in an edit group.
-fn ripple_main<R>(s: &mut Session, at: Tick, f: impl FnOnce(&mut Session) -> rorn_engine::Result<R>) -> rorn_engine::Result<R> {
+pub(crate) fn ripple_main<R>(s: &mut Session, at: Tick, f: impl FnOnce(&mut Session) -> rorn_engine::Result<R>) -> rorn_engine::Result<R> {
     let before = main_end(s)?;
     let (lanes, captions) = s.edit_sequence("Ripple", |q, _, _| {
         let mut lanes = Vec::new();

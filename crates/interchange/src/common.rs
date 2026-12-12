@@ -451,6 +451,7 @@ impl Builder {
             duration,
             source_in,
             speed: 1.0,
+            speed_ramp: None,
             reverse: false,
             maintain_pitch: false,
             enabled: true,

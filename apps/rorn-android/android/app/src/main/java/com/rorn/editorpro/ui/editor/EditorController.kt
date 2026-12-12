@@ -44,6 +44,7 @@ import kotlinx.coroutines.withContext
 /** A tool's panel. */
 sealed interface Panel {
     data object Speed : Panel
+    data object SpeedRamp : Panel
     data object Volume : Panel
     data object Fade : Panel
     data object Opacity : Panel
@@ -559,6 +560,9 @@ class EditorController(
 
     fun setSpeed(speed: Double, done: Boolean) = withSelected { c ->
         if (done) edit { setSpeed(c.id, speed) }
+    }
+    fun setSpeedRamp(points: List<com.rorn.editorpro.core.SpeedRampKnot>) = withSelected { c ->
+        edit { setSpeedRamp(c.id, points) }
     }
 
     fun setVolume(v: Double) = withSelected { c -> quickEdit { setVolume(c.id, v, true) } }

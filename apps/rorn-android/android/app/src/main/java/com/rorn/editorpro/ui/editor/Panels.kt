@@ -75,6 +75,7 @@ fun EditorPanel(ed: EditorController, panel: Panel, modifier: Modifier = Modifie
     val close = { ed.panel = null }
     when (panel) {
         Panel.Speed -> clip?.let { SpeedPanel(ed, it, close, modifier) }
+        Panel.SpeedRamp -> clip?.let { SpeedRampSheet(ed, it, close, modifier) }
         Panel.Volume -> clip?.let { VolumePanel(ed, it, close, modifier) }
         Panel.Fade -> clip?.let { FadePanel(ed, it, close, modifier) }
         Panel.Opacity -> clip?.let { OpacityPanel(ed, it, close, modifier) }

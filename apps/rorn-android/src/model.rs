@@ -19,6 +19,7 @@ use rorn_time::Tick;
 
 use crate::MobileError;
 use crate::presets;
+use crate::speed_ramp::SpeedRampKnot;
 
 /// What a lane holds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
@@ -60,6 +61,8 @@ pub struct ClipInfo {
     pub media_duration: i64,
     /// Playback speed (1.0 = normal).
     pub speed: f64,
+    pub speed_ramp: Vec<SpeedRampKnot>,
+    pub speed_ramp_source_duration: i64,
     pub name: String,
     /// A text clip's text, or what a speech clip says.
     pub text: String,
@@ -318,6 +321,12 @@ fn clip_info(s: &Session, seq: &Sequence, f: &Found<'_>) -> ClipInfo {
         source_in: c.source_in.0,
         media_duration,
         speed: c.speed.abs(),
+        speed_ramp: c
+            .speed_ramp
+            .as_ref()
+            .map(|r| r.points.iter().map(|p| SpeedRampKnot { position: p.position, speed: p.speed }).collect())
+            .unwrap_or_default(),
+        speed_ramp_source_duration: c.speed_ramp.as_ref().map(|r| r.source_duration.0).unwrap_or(0),
         voiceover: f.kind == TrackKind::Audio && name.starts_with(crate::edits::VOICEOVER_PREFIX),
         speech: f.kind == TrackKind::Audio && s.project.narrations.contains_key(&c.item),
         name,

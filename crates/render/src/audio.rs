@@ -383,9 +383,32 @@ fn raw_channels(item: &TrackItem, src: SourceAudio, x0: i64, len: usize, sr: u32
     let off = (a0 - x0) as usize;
     let speed = item.speed.abs().max(1e-6);
     let src_start_ticks = item.source_time_at(Tick::from_units(a0, sr as i64));
+    let ramped = item.speed_ramp.is_some();
     let remixed = crate::remix::read(item, &|m0, len| src(m0, len), a0 - item_s0, n, sr);
     let buf = if remixed.is_some() {
         remixed
+    } else if ramped {
+        let positions: Vec<f64> = (0..n)
+            .map(|i| item.source_time_at(Tick::from_units(a0 + i as i64, sr as i64)).0 as f64 * f64::from(sr) / TICKS_PER_SECOND as f64)
+            .collect();
+        let Some(first) = positions.iter().copied().reduce(f64::min).map(f64::floor) else { return out };
+        let Some(last) = positions.iter().copied().reduce(f64::max).map(f64::ceil) else { return out };
+        let span = (last - first + 2.0).clamp(2.0, usize::MAX as f64) as usize;
+        let first = first as i64;
+        src(first, span).map(|raw| {
+            let mut b = AudioBuffer::silence(sr, raw.channel_count(), n);
+            for (c, ch) in raw.channels.iter().enumerate() {
+                for (i, &time) in positions.iter().enumerate() {
+                    let pos = (time - first as f64).max(0.0);
+                    let i0 = pos.floor() as usize;
+                    let fr = (pos - i0 as f64) as f32;
+                    let a = ch.get(i0).copied().unwrap_or(0.0);
+                    let bb = ch.get(i0.saturating_add(1)).copied().unwrap_or(a);
+                    b.channels[c][i] = a + (bb - a) * fr;
+                }
+            }
+            b
+        })
     } else if (speed - 1.0).abs() < 1e-9 && !item.reverse {
         src(src_start_ticks.to_units_floor(sr as i64), n)
     } else if item.maintain_pitch && !item.reverse && item.frame_hold.is_none() {

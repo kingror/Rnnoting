@@ -9,6 +9,7 @@ use rorn_time::{FrameRate, TimeRange};
 
 use super::*;
 use crate::model::{ClipKind, LaneKind};
+use crate::speed_ramp::SpeedRampKnot;
 
 static COUNTER: AtomicU32 = AtomicU32::new(0);
 
@@ -242,6 +243,51 @@ fn speed_changes_the_length_and_ripples_the_main_track() {
     m.set_speed(ids[0], 50.0).unwrap();
     assert_eq!(main_clips(&m)[0].speed, 10.0);
     assert!(m.set_speed(ids[0], f64::NAN).is_err());
+}
+
+#[test]
+fn speed_ramp_ripples_linked_video_and_audio_and_round_trips_history_and_project_file() {
+    let (m, d, ids) = two_clips();
+    let points = vec![SpeedRampKnot { position: 0.0, speed: 1.0 }, SpeedRampKnot { position: 1.0, speed: 2.0 }];
+    m.set_speed_ramp(ids[0], points.clone()).unwrap();
+    let ramped = main_clips(&m);
+    assert!(ramped[0].duration > SEC && ramped[0].duration < 2 * SEC);
+    assert_eq!(ramped[1].start, ramped[0].duration);
+    assert_eq!(ramped[0].speed_ramp, points);
+    let audio = m.lock();
+    let seq = audio.active_sequence().unwrap();
+    let linked = seq.audio_tracks[0].items.iter().find(|i| i.id.0 == ramped[0].audio_clip.unwrap()).unwrap();
+    assert_eq!(linked.duration, rorn_time::Tick(ramped[0].duration));
+    drop(audio);
+
+    assert_eq!(m.undo().as_deref(), Some("Speed Ramp"));
+    assert!(main_clips(&m)[0].speed_ramp.is_empty());
+    assert_eq!(main_clips(&m)[0].duration, 2 * SEC);
+    assert_eq!(m.redo().as_deref(), Some("Speed Ramp"));
+    assert_eq!(main_clips(&m)[0].speed_ramp, points);
+
+    let path = d.join("speed-ramp.fcproj").to_string_lossy().into_owned();
+    m.save_project(path.clone()).unwrap();
+    let reopened = MobileSession::new();
+    reopened.open_project(path).unwrap();
+    assert_eq!(main_clips(&reopened)[0].speed_ramp, points);
+    assert_eq!(main_clips(&reopened)[0].duration, ramped[0].duration);
+    let preview = reopened.renderer().unwrap().frame(SEC / 2, 120, false, None).unwrap();
+    assert!(!preview.rgba.is_empty());
+
+    let output = d.join("speed-ramp.mp4").to_string_lossy().into_owned();
+    let settings = export::ExportSettings { short_side: 144, fps: 30, quality: export::ExportQuality::Low };
+    let job = reopened.start_export(output.clone(), settings).unwrap();
+    let start = std::time::Instant::now();
+    let status = loop {
+        let status = reopened.export_status(job).unwrap();
+        if status.finished || start.elapsed().as_secs() > 120 {
+            break status;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    };
+    assert!(status.finished && status.error.is_none(), "{status:?}");
+    assert!(std::fs::metadata(output).unwrap().len() > 1000);
 }
 
 #[test]

@@ -40,6 +40,7 @@ pub mod masking;
 pub mod color;
 pub mod proxy;
 pub mod timeline_tools;
+pub mod speed_ramp;
 
 use export::{ExportPlan, ExportSettings, ExportStatus};
 use model::TimelineInfo;
@@ -49,6 +50,7 @@ use speech::{CaptionLook, CaptionStatus, SpeechAudio, SpeechSettings};
 use text::{Placement, TextStyle};
 use keyframe::KeyframeProperty;
 use interpolation::KeyframeCurve;
+use speed_ramp::SpeedRampKnot;
 use masking::MaskShape;
 
 uniffi::setup_scaffolding!();
@@ -555,6 +557,11 @@ impl MobileSession {
 
     pub fn set_speed(&self, clip: u64, speed: f64) -> Result<(), MobileError> {
         self.main_edit(|s| edits::set_speed(s, clip, speed))
+    }
+
+    /// Set a source-progress curve in one undoable edit; an empty curve resets to constant 1×.
+    pub fn set_speed_ramp(&self, clip: u64, points: Vec<SpeedRampKnot>) -> Result<(), MobileError> {
+        self.main_edit(|s| speed_ramp::set(s, clip, points))
     }
 
     pub fn freeze(&self, clip: u64) -> Result<u64, MobileError> {

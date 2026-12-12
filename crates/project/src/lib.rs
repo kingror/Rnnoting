@@ -56,6 +56,7 @@ mod label;
 mod sequence;
 mod settings;
 mod source;
+mod speed_ramp;
 mod track;
 mod view;
 
@@ -68,6 +69,7 @@ pub use sequence::{
 };
 pub use settings::{IngestAction, IngestSettings, ProjectSettings, ScratchDisks};
 pub use source::resolve_auto_points;
+pub use speed_ramp::{SpeedRamp, SpeedRampPoint};
 pub use track::{
     AudioChannels, FieldOptions, FieldProcessing, Marker, MarkerKind, TimeInterpolation, Track, TrackItem, TrackKind, Transition, TransitionAlign,
     TrackBlendMode,
@@ -463,6 +465,7 @@ impl Project {
             duration: dur,
             source_in: source.start,
             speed: 1.0,
+            speed_ramp: None,
             reverse: false,
             maintain_pitch: false,
             enabled: true,

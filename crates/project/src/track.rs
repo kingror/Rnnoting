@@ -2,7 +2,7 @@ use super::label::Label;
 use super::sequence::bounded_time_range;
 use super::{
     ClipId, Deserialize, EffectInstance, EssentialSound, GraphicMeta, ItemId, MarkerId, MixerStrip, MulticamSel, ParamValue, Serialize, Tick, TimeRange,
-    TrackId, TransitionId, graphic, mask,
+    SpeedRamp, TrackId, TransitionId, graphic, mask,
 };
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -63,6 +63,9 @@ pub struct TrackItem {
     pub source_in: Tick,
     /// Playback speed (1.0 = 100%). Negative = reverse.
     pub speed: f64,
+    /// Optional source-progress speed curve, retained with the project and undo snapshots.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub speed_ramp: Option<SpeedRamp>,
     #[serde(default)]
     pub reverse: bool,
     /// Speed/Duration ▸ Maintain Audio Pitch: at another speed the sound keeps its pitch (time
@@ -177,7 +180,7 @@ impl TrackItem {
     pub fn range(&self) -> TimeRange {
         TimeRange::new(self.start, self.duration)
     }
-    /// Media time displayed at timeline time `t` (ignores time remapping keyframes).
+    /// Media time displayed at timeline time `t` (including any speed ramp).
     pub fn source_time_at(&self, t: Tick) -> Tick {
         if let Some(h) = self.frame_hold {
             return h;
@@ -196,6 +199,16 @@ impl TrackItem {
     /// Media time at timeline time `t` ignoring any frame hold.
     pub fn moving_source_time_at(&self, t: Tick) -> Tick {
         let rel = t - self.start;
+        if let Some(ramp) = &self.speed_ramp {
+            let offset = if rel.0 < 0 {
+                Tick((rel.0 as f64 * ramp.endpoint_speed(false)).round() as i64)
+            } else if rel >= self.duration {
+                ramp.source_duration + Tick(((rel - self.duration).0 as f64 * ramp.endpoint_speed(true)).round() as i64)
+            } else {
+                ramp.source_offset_at(rel, self.duration)
+            };
+            return if self.reverse { self.source_in + ramp.source_duration - offset - Tick(1) } else { self.source_in + offset };
+        }
         let scaled = Tick((rel.0 as f64 * self.speed.abs()).round() as i64);
         if self.reverse {
             self.source_in + Tick((self.duration.0 as f64 * self.speed.abs()).round() as i64) - scaled - Tick(1)
@@ -205,7 +218,7 @@ impl TrackItem {
     }
     /// Media time consumed by the item (the source out point).
     pub fn source_out(&self) -> Tick {
-        self.source_in + Tick((self.duration.0 as f64 * self.speed.abs()).round() as i64)
+        self.source_in + self.speed_ramp.as_ref().map(|r| r.source_duration).unwrap_or_else(|| Tick((self.duration.0 as f64 * self.speed.abs()).round() as i64))
     }
     pub fn effect(&self, id: &str) -> Option<&EffectInstance> {
         self.effects.iter().find(|e| e.effect == id)
@@ -401,6 +414,9 @@ impl Track {
         for item in &self.items {
             if !bounded_time_range(item.start, item.duration) {
                 return Err(format!("{}: item {:?} is outside supported time bounds", self.name, item.id));
+            }
+            if item.speed_ramp.as_ref().is_some_and(|r| !r.is_valid()) {
+                return Err(format!("{}: item {:?} has an invalid speed curve", self.name, item.id));
             }
         }
         for transition in &self.transitions {
