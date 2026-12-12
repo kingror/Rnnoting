@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import android.content.pm.PackageManager
 
@@ -23,11 +24,11 @@ fun MediaPermissionHandler(
         ActivityResultContracts.RequestMultiplePermissions(),
         onResult,
     )
+    val context = LocalContext.current
 
     LaunchedEffect(isHomeReady) {
         if (!isHomeReady || requested) return@LaunchedEffect
         requested = true
-        val context = androidx.compose.ui.platform.LocalContext.current
         val permissions = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             arrayOf(
                 Manifest.permission.READ_MEDIA_VIDEO,

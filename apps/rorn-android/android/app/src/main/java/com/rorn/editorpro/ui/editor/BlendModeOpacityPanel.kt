@@ -62,7 +62,11 @@ fun BlendModeOpacityPanel(ed: EditorController, close: () -> Unit, modifier: Mod
         }
         Spacer(Modifier.height(12.dp))
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = FcSize.PanelPadding - 10.dp, bottom = 24.dp),
+            Modifier.fillMaxWidth().padding(
+                start = FcSize.PanelPadding - 10.dp,
+                end = FcSize.PanelPadding - 10.dp,
+                bottom = 24.dp,
+            ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             FcSlider(

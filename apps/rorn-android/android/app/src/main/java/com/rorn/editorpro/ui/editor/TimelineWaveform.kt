@@ -12,7 +12,7 @@ fun DrawScope.drawCanvasWaveform(
     dp: Float,
     color: Color,
 ) {
-    if (peaks.isNullOrEmpty() || rect.width <= 0f) return
+    if (peaks == null || peaks.isEmpty() || rect.width <= 0f) return
     val bars = peaks.size.coerceAtMost(160)
     val barWidth = rect.width / bars
     val centerY = rect.top + rect.height / 2f

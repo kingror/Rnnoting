@@ -62,10 +62,10 @@ fun SplashScreen(progress: StartupProgress) {
         label = "splashEntrance",
     )
     val motion = rememberInfiniteTransition(label = "splashMotion")
-    val glowScale by motion.animateFloat(0.94f, 1.08f, infiniteRepeatable(tween(1800, FastOutSlowInEasing), RepeatMode.Reverse), label = "splashGlow")
-    val progressValue by animateFloatAsState(progress.progress, tween(420, FastOutSlowInEasing), label = "realSplashProgress")
-    val orbit by motion.animateFloat(0f, 360f, infiniteRepeatable(tween(7200, LinearEasing)), label = "splashOrbit")
-    val logoSway by motion.animateFloat(-1.2f, 1.2f, infiniteRepeatable(tween(2400, FastOutSlowInEasing), RepeatMode.Reverse), label = "splashLogoSway")
+    val glowScale by motion.animateFloat(0.94f, 1.08f, infiniteRepeatable(tween(1800, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "splashGlow")
+    val progressValue by animateFloatAsState(progress.progress, tween(420, easing = FastOutSlowInEasing), label = "realSplashProgress")
+    val orbit by motion.animateFloat(0f, 360f, infiniteRepeatable(tween(7200, easing = LinearEasing)), label = "splashOrbit")
+    val logoSway by motion.animateFloat(-1.2f, 1.2f, infiniteRepeatable(tween(2400, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "splashLogoSway")
 
     Box(
         Modifier.fillMaxSize()

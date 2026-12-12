@@ -98,6 +98,7 @@ fun EditorPanel(ed: EditorController, panel: Panel, modifier: Modifier = Modifie
         Panel.LutBrowser -> LutBrowserPanel(ed, close, modifier)
         Panel.Proxy -> ProxyPanel(ed, close, modifier)
         Panel.AudioDucking -> AudioDuckingPanel(ed, close, modifier)
+        Panel.ScopeOverlay -> {}
         is Panel.TextInput -> {}
     }
     // a panel whose clip went away closes

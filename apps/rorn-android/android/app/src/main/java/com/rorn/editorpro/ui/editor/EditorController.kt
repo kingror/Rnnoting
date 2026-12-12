@@ -196,7 +196,7 @@ class EditorController(
     fun laneOf(clip: ULong): com.rorn.editorpro.core.LaneInfo? = timeline?.lanes?.firstOrNull { l -> l.clips.any { it.id == clip } }
 
     val selectedLane: com.rorn.editorpro.core.LaneInfo?
-        get() = selectedClip?.let(::laneOf)
+        get() = selectedClip?.let { laneOf(it.id) }
 
     fun isMain(clip: ULong): Boolean = laneOf(clip)?.kind == LaneKind.MAIN
 
@@ -645,17 +645,17 @@ class EditorController(
             val count = runCatching {
                 engine.command { cleanupProxyCache(java.io.File(project.mediaDir, "Proxies").absolutePath) }
             }.getOrDefault(0u)
-            if (count > 0u) host.tell("$count temporary proxy file${if (count == 1u) "" else "s"} cleaned.")
+            if (count > 0uL) host.tell("$count temporary proxy file${if (count == 1uL) "" else "s"} cleaned.")
         }
-        fun generateAudioDucking() {
-            selectedClip?.let { c -> edit { generateAudioDucking(c.id) } }
-        }
-        fun setSelectedAudioType(kind: String) {
-            selectedClip?.let { c -> edit { setAudioType(c.id, kind) } }
-        }
-        suspend fun snapGrid(): List<Long> =
-            runCatching { engine.command { snapGrid(rateNum, rateDen).map { it } } }.getOrDefault(emptyList())
     }
+    fun generateAudioDucking() {
+        selectedClip?.let { c -> edit { generateAudioDucking(c.id) } }
+    }
+    fun setSelectedAudioType(kind: String) {
+        selectedClip?.let { c -> edit { setAudioType(c.id, kind) } }
+    }
+    suspend fun snapGrid(): List<Long> =
+        runCatching { engine.command { snapGrid(rateNum, rateDen).map { it } } }.getOrDefault(emptyList())
     fun setFades(fadeIn: Long, fadeOut: Long) = withSelected { c -> edit { setFades(c.id, fadeIn, fadeOut) } }
     fun setOpacity(v: Double, all: Boolean = false) = withSelected { c -> quickEdit { setOpacity(c.id, v, !all, all) } }
     fun setFilter(id: String, amount: Double, merge: Boolean, all: Boolean = false) = withSelected { c -> quickEdit { setFilter(c.id, id, amount, merge, all) } }
