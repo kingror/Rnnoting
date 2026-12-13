@@ -18,4 +18,12 @@
     <string name="duplicate">Duplikuj</string>
     <string name="delete">Usuń</string>
     <string name="duration_empty">—</string>
+    <string name="export_history">Historia eksportu</string>
+    <string name="no_exports">Brak eksportów.</string>
+    <string name="watermark">Znak wodny</string>
+    <string name="custom_neon">Własny neon</string>
+    <string name="neon_presets">Presety neonu</string>
+    <string name="missing_export">Plik nie istnieje lub został przeniesiony</string>
+    <string name="delete_export">Usunąć eksport?</string>
+    <string name="share">Udostępnij</string>
 </resources>

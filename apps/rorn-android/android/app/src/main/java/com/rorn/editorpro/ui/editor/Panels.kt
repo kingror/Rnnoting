@@ -86,6 +86,7 @@ fun EditorPanel(ed: EditorController, panel: Panel, modifier: Modifier = Modifie
         is Panel.Transitions -> TransitionPanel(ed, panel, close, modifier)
         Panel.AspectRatio -> AspectPanel(ed, close, modifier)
         Panel.TextStyle -> clip?.let { TextStylePanel(ed, it, close, modifier) }
+        Panel.Watermark -> WatermarkPanel(ed, close, modifier)
         Panel.Voiceover -> VoiceoverPanel(ed, close, modifier)
         Panel.Captions -> CaptionsPanel(ed, close, modifier)
         is Panel.Speech -> SpeechPanel(ed, panel, close, modifier)
@@ -106,7 +107,7 @@ fun EditorPanel(ed: EditorController, panel: Panel, modifier: Modifier = Modifie
         is Panel.TextInput -> {}
     }
     // a panel whose clip went away closes
-    val standalone = panel is Panel.Transitions || panel == Panel.AspectRatio || panel == Panel.Voiceover || panel is Panel.TextInput || panel == Panel.Captions || panel is Panel.Speech || panel == Panel.AudioPicker || panel == Panel.LayerManager || panel == Panel.BlendMode || panel == Panel.Keyframes || panel == Panel.BezierEditor || panel == Panel.ChromaKey || panel == Panel.Masking || panel == Panel.ColorWheels || panel == Panel.ColorCurves || panel == Panel.LutBrowser || panel == Panel.ColorGrading || panel == Panel.Trim || panel == Panel.ScopeOverlay || panel == Panel.Proxy || panel == Panel.AudioDucking
+    val standalone = panel is Panel.Transitions || panel == Panel.AspectRatio || panel == Panel.Voiceover || panel is Panel.TextInput || panel == Panel.Captions || panel is Panel.Speech || panel == Panel.AudioPicker || panel == Panel.LayerManager || panel == Panel.BlendMode || panel == Panel.Keyframes || panel == Panel.BezierEditor || panel == Panel.ChromaKey || panel == Panel.Masking || panel == Panel.ColorWheels || panel == Panel.ColorCurves || panel == Panel.LutBrowser || panel == Panel.ColorGrading || panel == Panel.Trim || panel == Panel.ScopeOverlay || panel == Panel.Proxy || panel == Panel.AudioDucking || panel == Panel.Watermark
     if (clip == null && !standalone) {
         LaunchedEffect(Unit) { ed.panel = null }
     }

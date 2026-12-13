@@ -18,4 +18,12 @@
     <string name="duplicate">Duplicate</string>
     <string name="delete">Delete</string>
     <string name="duration_empty">—</string>
+    <string name="export_history">Export history</string>
+    <string name="no_exports">No exports yet.</string>
+    <string name="watermark">Watermark</string>
+    <string name="custom_neon">Custom Neon</string>
+    <string name="neon_presets">Neon presets</string>
+    <string name="missing_export">File missing or moved</string>
+    <string name="delete_export">Delete export?</string>
+    <string name="share">Share</string>
 </resources>

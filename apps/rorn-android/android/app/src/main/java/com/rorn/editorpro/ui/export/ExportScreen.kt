@@ -18,8 +18,11 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -193,3 +196,77 @@ private fun SettingsSheet(vm: AppViewModel) {
 
 @Suppress("unused")
 private val w = Modifier.width(1.dp)
+
+@Composable
+fun ExportHistoryScreen(vm: AppViewModel) {
+    BackHandler { vm.back() }
+    Box(Modifier.fillMaxSize().background(Fc.Layer1).statusBarsPadding().navigationBarsPadding()) {
+        Column(Modifier.fillMaxSize()) {
+            Row(
+                Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                FcIconButton(LucideIcons.X.glyph(), "Close", { vm.back() })
+                Text("Export history", style = FcType.PanelTitle, color = Fc.Title)
+            }
+            if (vm.exportHistory.isEmpty()) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text("No exports yet.", style = FcType.Body, color = Fc.Detail)
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    items(vm.exportHistory, key = { it.id }) { item ->
+                        val available = item.path.let { java.io.File(it).isFile } || item.uri.startsWith("content://")
+                        Column(
+                            Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(Fc.Raised)
+                                .padding(14.dp),
+                        ) {
+                            Text(item.fileName, style = FcType.Label, color = Fc.Title)
+                            Spacer(Modifier.height(4.dp))
+                            val duration = item.durationMillis / 1000
+                            val sizeMb = item.fileSize / 1_000_000f
+                            Text(
+                                "${item.width}x${item.height} • ${item.fps} FPS • ${duration}s • ${"%.1f".format(sizeMb)} MB",
+                                style = FcType.BodySmall,
+                                color = Fc.Detail,
+                            )
+                            Text(
+                                java.text.DateFormat.getDateTimeInstance().format(java.util.Date(item.timestamp)),
+                                style = FcType.Caption,
+                                color = Fc.Detail,
+                            )
+                            if (!available) {
+                                Text("File missing or moved", style = FcType.Caption, color = Fc.Negative)
+                            }
+                            Spacer(Modifier.height(10.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                SelectChip("Open", available, { if (available) vm.openExport(item) }, tag = "history_open_${item.id}")
+                                SelectChip("Share", available, { if (available) vm.shareExportItem(item) }, tag = "history_share_${item.id}")
+                                SelectChip("Delete", true, { vm.pendingExportDelete = item }, tag = "history_delete_${item.id}")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        vm.pendingExportDelete?.let { item ->
+            Box(Modifier.fillMaxSize().background(Fc.SheetScrim).clickable { vm.pendingExportDelete = null }, contentAlignment = Alignment.Center) {
+                Column(
+                    Modifier.padding(24.dp).clip(RoundedCornerShape(16.dp)).background(Fc.Panel).clickable(enabled = false) {}.padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text("Delete export?", style = FcType.DialogTitle, color = Fc.Title)
+                    Text("Remove the history entry and optionally delete the video file.", style = FcType.Body, color = Fc.Body)
+                    PrimaryButton("Delete entry", { vm.deleteExportHistory(item, false) })
+                    PrimaryButton("Delete entry + file", { vm.deleteExportHistory(item, true) })
+                }
+            }
+        }
+    }
+}

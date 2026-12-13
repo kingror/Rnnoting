@@ -56,6 +56,7 @@ sealed interface Panel {
     /** Typing text: a new clip ([clip] empty), editing one, or a caption's words ([caption]). */
     data class TextInput(val clip: ULong?, val caption: ULong? = null) : Panel
     data object TextStyle : Panel
+    data object Watermark : Panel
     data object AspectRatio : Panel
     data object Voiceover : Panel
     /** Captions: make them, and their look. */
@@ -723,6 +724,65 @@ class EditorController(
 
     fun addText(text: String) = edit { addText(text) }
     fun setText(clip: ULong, text: String) = edit { setText(clip, text) }
+
+    var watermarkTextId by mutableStateOf<ULong?>(null)
+        private set
+    var watermarkImageId by mutableStateOf<ULong?>(null)
+        private set
+
+    fun addTextWatermark(text: String, style: TextStyle, placement: com.rorn.editorpro.core.Placement? = null) {
+        scope.launch {
+            try {
+                val id = engine.command { addText(text) } ?: return@launch
+                engine.command { setTextStyle(id, style, false, false) }
+                watermarkTextId = id
+                if (placement != null) engine.command { setPlacement(id, placement.x, placement.y, placement.scale, placement.rotation, false) }
+                refresh()
+            } catch (e: Exception) {
+                host.tell(e.userMessage)
+            }
+        }
+    }
+
+    fun pickWatermarkImage(onPicked: (Uri) -> Unit) {
+        host.pick(PickKind.ReplaceVisual) { uris ->
+            uris.firstOrNull()?.let(onPicked)
+        }
+    }
+
+    fun addImageWatermark(uri: Uri, scale: Double, opacity: Double, x: Double, y: Double) {
+        scope.launch {
+            busy = "Adding watermark…"
+            try {
+                val path = withContext(Dispatchers.IO) { projects.importUri(project, uri).absolutePath }
+                val ids = engine.command { addOverlayMedia(listOf(path)) }
+                val id = ids.firstOrNull()
+                if (id != null) {
+                    engine.command {
+                        setOpacity(id, opacity, false, false)
+                        val p = placement(id)
+                        setPlacement(id, x, y, p.scale * scale, p.rotation, false)
+                    }
+                    watermarkImageId = id
+                }
+            } catch (e: Exception) {
+                host.tell(e.userMessage)
+            } finally {
+                busy = null
+                refresh()
+            }
+        }
+    }
+
+    fun clearWatermarks() {
+        val ids = listOfNotNull(watermarkTextId, watermarkImageId)
+        if (ids.isEmpty()) return
+        edit {
+            ids.forEach { deleteClip(it) }
+        }
+        watermarkTextId = null
+        watermarkImageId = null
+    }
 
     suspend fun textStyle(clip: ULong): TextStyle? = runCatching { engine.command { textStyle(clip) } }.getOrNull()
 

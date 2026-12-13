@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.collectAsState
 import com.rorn.editorpro.ui.editor.EditorScreen
 import com.rorn.editorpro.ui.export.ExportScreen
+import com.rorn.editorpro.ui.export.ExportHistoryScreen
 import com.rorn.editorpro.ui.home.AboutScreen
 import com.rorn.editorpro.ui.home.HomeScreen
 import com.rorn.editorpro.ui.home.LicencesScreen
@@ -49,6 +50,7 @@ fun AppRoot(vm: AppViewModel) {
                 Screen.Home -> HomeScreen(vm)
                 Screen.Editor -> if (ed != null) EditorScreen(ed) else HomeScreen(vm)
                 Screen.Export -> ExportScreen(vm)
+                Screen.ExportHistory -> ExportHistoryScreen(vm)
                 Screen.Settings -> SettingsScreen(vm)
                 Screen.About -> AboutScreen(vm)
                 Screen.Licences -> LicencesScreen(vm)

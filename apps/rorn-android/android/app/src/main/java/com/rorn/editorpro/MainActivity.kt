@@ -60,6 +60,14 @@ class MainActivity : ComponentActivity() {
                 launchSafely { startActivity(Intent.createChooser(send, null)) }
             }
         }
+        lifecycleScope.launch {
+            for (uri in vm.openRequests) {
+                val open = Intent(Intent.ACTION_VIEW)
+                    .setDataAndType(uri, "video/mp4")
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                launchSafely { startActivity(Intent.createChooser(open, null)) }
+            }
+        }
         if (savedInstanceState == null) handle(intent)
     }
 

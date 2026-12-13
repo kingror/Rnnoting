@@ -2,6 +2,7 @@ package com.rorn.editorpro.ui.editor
 
 import android.content.ClipData
 import android.content.Context
+import android.net.Uri
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -28,6 +29,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -71,6 +73,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.json.JSONArray
+import org.json.JSONObject
 import com.rorn.editorpro.core.ClipInfo
 import com.rorn.editorpro.core.TextAlign
 import com.rorn.editorpro.core.TextStyle
@@ -91,7 +95,263 @@ import com.rorn.editorpro.ui.SliderRow
 import com.rorn.editorpro.ui.ToolPanel
 import com.rorn.editorpro.ui.glyph
 
+data class NeonPreset(
+    val id: String,
+    val name: String,
+    val color: Int,
+    val intensity: Float,
+    val radius: Float,
+    val opacity: Float,
+    val pulse: Boolean,
+)
+
+object NeonPresetStore {
+    private val curated = listOf(
+        NeonPreset("cyber_cyan", "Cyber Cyan", 0xFF00FFFF.toInt(), 0.85f, 0.18f, 1f, false),
+        NeonPreset("electric_blue", "Electric Blue", 0xFF248FFF.toInt(), 0.8f, 0.16f, 1f, false),
+        NeonPreset("neon_pink", "Neon Pink", 0xFFFF2BD6.toInt(), 0.82f, 0.18f, 1f, true),
+        NeonPreset("acid_lime", "Acid Lime", 0xFFB6FF00.toInt(), 0.8f, 0.16f, 1f, false),
+        NeonPreset("plasma_violet", "Plasma Violet", 0xFF9D4EDD.toInt(), 0.84f, 0.2f, 1f, true),
+        NeonPreset("amber_neon", "Amber Neon", 0xFFFFBF00.toInt(), 0.78f, 0.16f, 1f, false),
+    )
+
+    fun presets(context: Context): List<NeonPreset> = curated + load(context)
+
+    fun save(context: Context, preset: NeonPreset) {
+        val custom = load(context).filterNot { it.id == preset.id }.toMutableList()
+        custom.add(preset)
+        val array = JSONArray()
+        custom.forEach { p ->
+            array.put(JSONObject().apply {
+                put("id", p.id); put("name", p.name); put("color", p.color)
+                put("intensity", p.intensity.toDouble()); put("radius", p.radius.toDouble())
+                put("opacity", p.opacity.toDouble()); put("pulse", p.pulse)
+            })
+        }
+        context.getSharedPreferences("rorn_neon_presets", Context.MODE_PRIVATE)
+            .edit().putString("custom", array.toString()).apply()
+    }
+
+    fun delete(context: Context, id: String) {
+        val remaining = load(context).filterNot { it.id == id }
+        val array = JSONArray()
+        remaining.forEach { p ->
+            array.put(JSONObject().apply {
+                put("id", p.id); put("name", p.name); put("color", p.color)
+                put("intensity", p.intensity.toDouble()); put("radius", p.radius.toDouble())
+                put("opacity", p.opacity.toDouble()); put("pulse", p.pulse)
+            })
+        }
+        context.getSharedPreferences("rorn_neon_presets", Context.MODE_PRIVATE)
+            .edit().putString("custom", array.toString()).apply()
+    }
+
+    private fun load(context: Context): List<NeonPreset> {
+        val raw = context.getSharedPreferences("rorn_neon_presets", Context.MODE_PRIVATE)
+            .getString("custom", "[]") ?: "[]"
+        return runCatching {
+            val array = JSONArray(raw)
+            (0 until array.length()).map { i ->
+                val o = array.getJSONObject(i)
+                NeonPreset(
+                    o.optString("id"), o.optString("name"), o.optInt("color"),
+                    o.optDouble("intensity", 0.8).toFloat(), o.optDouble("radius", 0.16).toFloat(),
+                    o.optDouble("opacity", 1.0).toFloat(), o.optBoolean("pulse"),
+                )
+            }
+        }.getOrDefault(emptyList())
+    }
+}
+
+data class WatermarkProfile(
+    val id: String,
+    val name: String,
+    val kind: String,
+    val text: String,
+    val imageUri: String,
+    val position: String,
+    val scale: Float,
+    val opacity: Float,
+    val rotation: Float,
+    val color: Int,
+)
+
+object WatermarkStore {
+    fun load(context: Context): List<WatermarkProfile> {
+        val raw = context.getSharedPreferences("rorn_watermarks", Context.MODE_PRIVATE)
+            .getString("profiles", "[]") ?: "[]"
+        return runCatching {
+            val array = JSONArray(raw)
+            (0 until array.length()).map { i ->
+                val o = array.getJSONObject(i)
+                WatermarkProfile(
+                    o.optString("id"), o.optString("name"), o.optString("kind"),
+                    o.optString("text"), o.optString("imageUri"), o.optString("position"),
+                    o.optDouble("scale", 0.2).toFloat(), o.optDouble("opacity", 0.8).toFloat(),
+                    o.optDouble("rotation", 0.0).toFloat(), o.optInt("color", 0xFFFFFFFF.toInt()),
+                )
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    fun save(context: Context, profile: WatermarkProfile) {
+        val profiles = load(context).filterNot { it.id == profile.id }.toMutableList().apply { add(profile) }
+        val array = JSONArray()
+        profiles.forEach { p ->
+            array.put(JSONObject().apply {
+                put("id", p.id); put("name", p.name); put("kind", p.kind)
+                put("text", p.text); put("imageUri", p.imageUri); put("position", p.position)
+                put("scale", p.scale.toDouble()); put("opacity", p.opacity.toDouble())
+                put("rotation", p.rotation.toDouble()); put("color", p.color)
+            })
+        }
+        context.getSharedPreferences("rorn_watermarks", Context.MODE_PRIVATE)
+            .edit().putString("profiles", array.toString()).apply()
+    }
+
+    fun delete(context: Context, id: String) {
+        saveAll(context, load(context).filterNot { it.id == id })
+    }
+
+    private fun saveAll(context: Context, profiles: List<WatermarkProfile>) {
+        val array = JSONArray()
+        profiles.forEach { p ->
+            array.put(JSONObject().apply {
+                put("id", p.id); put("name", p.name); put("kind", p.kind)
+                put("text", p.text); put("imageUri", p.imageUri); put("position", p.position)
+                put("scale", p.scale.toDouble()); put("opacity", p.opacity.toDouble())
+                put("rotation", p.rotation.toDouble()); put("color", p.color)
+            })
+        }
+        context.getSharedPreferences("rorn_watermarks", Context.MODE_PRIVATE)
+            .edit().putString("profiles", array.toString()).apply()
+    }
+}
+
 /** The strip on top of the keyboard where text is typed: a field and a round check. */
+@Composable
+fun WatermarkPanel(ed: EditorController, close: () -> Unit, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    var text by remember { mutableStateOf("RORN") }
+    var hex by remember { mutableStateOf("#FFFFFF") }
+    var position by remember { mutableStateOf("Bottom-Right") }
+    var scale by remember { mutableFloatStateOf(0.25f) }
+    var opacity by remember { mutableFloatStateOf(0.8f) }
+    var rotation by remember { mutableFloatStateOf(0f) }
+    var neon by remember { mutableStateOf(false) }
+    var imageUri by remember { mutableStateOf<Uri?>(null) }
+    var profiles by remember { mutableStateOf(WatermarkStore.load(context)) }
+
+    fun corner(): Pair<Double, Double> {
+        val w = (ed.timeline?.width?.toDouble() ?: 1080.0)
+        val h = (ed.timeline?.height?.toDouble() ?: 1920.0)
+        val marginX = w * 0.08
+        val marginY = h * 0.08
+        return when (position) {
+            "Top-Left" -> marginX to marginY
+            "Top-Right" -> w - marginX to marginY
+            "Bottom-Left" -> marginX to h - marginY
+            "Center" -> w / 2.0 to h / 2.0
+            else -> w - marginX to h - marginY
+        }
+    }
+
+    ToolPanel("Watermark", close, modifier, tag = "watermark_panel") {
+        Column(
+            Modifier.fillMaxWidth().height(252.dp).verticalScroll(rememberScrollState()).padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text("Text watermark", style = FcType.Label, color = Fc.Body)
+            BasicTextField(
+                value = text,
+                onValueChange = { text = it },
+                singleLine = true,
+                textStyle = UiTextStyle(fontFamily = Inter, fontSize = 16.sp, color = Fc.Title),
+                cursorBrush = SolidColor(Fc.Title),
+                modifier = Modifier.fillMaxWidth().border(1.dp, Fc.Divider, RoundedCornerShape(10.dp)).padding(12.dp),
+            )
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("Top-Left", "Top-Right", "Bottom-Left", "Bottom-Right", "Center").forEach { label ->
+                    SelectChip(label, position == label, { position = label })
+                }
+            }
+            SliderRow("Size", "${(scale * 100).toInt()}%") {
+                FcSlider(scale, { scale = it }, description = "Watermark size", tag = "watermark_scale")
+            }
+            SliderRow("Opacity", "${(opacity * 100).toInt()}%") {
+                FcSlider(opacity, { opacity = it }, description = "Watermark opacity", tag = "watermark_opacity")
+            }
+            SliderRow("Rotation", "${rotation.toInt()}°") {
+                FcSlider(((rotation + 180f) / 360f).coerceIn(0f, 1f), { rotation = (it * 360f - 180f) }, description = "Watermark rotation", tag = "watermark_rotation")
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SelectChip("Neon", neon, { neon = !neon })
+                SelectChip("Add text", true, {
+                    val rgb = runCatching {
+                        val clean = hex.trim().removePrefix("#").padStart(6, '0').take(6)
+                        (0xFF000000.toInt() or clean.toInt(16))
+                    }.getOrDefault(0xFFFFFFFF.toInt())
+                    val (x, y) = corner()
+                    val style = TextStyle(
+                        "Inter", "SemiBold", 96.0, rgb.toUInt(), null,
+                        if (neon) 0xFF00FFFF.toUInt() else null,
+                        neon, TextAlign.CENTER, 0.8,
+                    )
+                    val w = ed.timeline?.width?.toDouble() ?: 1080.0
+                    val h = ed.timeline?.height?.toDouble() ?: 1920.0
+                    ed.addTextWatermark(
+                        text,
+                        style,
+                        com.rorn.editorpro.core.Placement(x, y, w * 0.8, h * 0.1, scale.toDouble().coerceIn(0.15, 2.0), rotation.toDouble()),
+                    )
+                })
+                SelectChip("Image", true, {
+                    ed.pickWatermarkImage { uri -> imageUri = uri }
+                })
+            }
+            imageUri?.let { uri ->
+                val (x, y) = corner()
+                SelectChip("Apply image", true, {
+                    ed.addImageWatermark(uri, scale.toDouble().coerceIn(0.15, 2.0), opacity.toDouble(), x, y)
+                })
+            }
+            HorizontalDivider(color = Fc.Divider)
+            Text("Saved profiles", style = FcType.Label, color = Fc.Body)
+            if (profiles.isEmpty()) Text("No saved profiles.", style = FcType.Caption, color = Fc.Detail)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                profiles.forEach { profile ->
+                    SelectChip(profile.name, false, {
+                        text = profile.text
+                        position = profile.position
+                        scale = profile.scale
+                        opacity = profile.opacity
+                        rotation = profile.rotation
+                        profile.imageUri.takeIf { it.isNotEmpty() }?.let {
+                            runCatching { Uri.parse(it) }.getOrNull()?.let { uri -> imageUri = uri }
+                        }
+                    })
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SelectChip("Save profile", true, {
+                    val profile = WatermarkProfile(
+                        "wm_${System.currentTimeMillis()}", "Watermark ${profiles.size + 1}",
+                        if (imageUri != null) "image" else "text", text, imageUri?.toString().orEmpty(),
+                        position, scale, opacity, rotation, 0xFFFFFFFF.toInt(),
+                    )
+                    WatermarkStore.save(context, profile)
+                    profiles = WatermarkStore.load(context)
+                })
+                if (profiles.isNotEmpty()) SelectChip("Delete profile", true, {
+                    WatermarkStore.delete(context, profiles.last().id)
+                    profiles = WatermarkStore.load(context)
+                })
+                SelectChip("Clear", true, { ed.clearWatermarks() })
+            }
+        }
+    }
+}
+
 @Composable
 fun TextInputStrip(ed: EditorController, panel: Panel.TextInput, modifier: Modifier = Modifier) {
     val initial = remember(panel) {
@@ -158,7 +418,7 @@ fun TextInputStrip(ed: EditorController, panel: Panel.TextInput, modifier: Modif
     LaunchedEffect(panel) { runCatching { focus.requestFocus() } }
 }
 
-private enum class StyleTab(val label: String) { Presets("Presets"), Font("Font"), Color("Color"), Layout("Layout") }
+private enum class StyleTab(val label: String) { Presets("Presets"), Font("Font"), Color("Color"), Layout("Layout"), Neon("Neon") }
 
 /** Text ▸ Style: presets, fonts, colours, alignment and width. */
 @Composable
@@ -199,6 +459,7 @@ fun TextStylePanel(ed: EditorController, c: ClipInfo, close: () -> Unit, modifie
                 StyleTab.Font -> FontTab(ed, st) { update(it) }
                 StyleTab.Color -> ColorTab(st) { s, merge -> update(s, merge) }
                 StyleTab.Layout -> LayoutTab(st) { s, merge -> update(s, merge) }
+                StyleTab.Neon -> NeonTab(st) { s -> update(s) }
             }
         }
     }
@@ -245,6 +506,98 @@ private fun PresetsTab(ed: EditorController, c: ClipInfo, st: TextStyle, apply: 
                             .padding(horizontal = 8.dp, vertical = 4.dp),
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NeonTab(st: TextStyle, apply: (TextStyle) -> Unit) {
+    val context = LocalContext.current
+    var presets by remember { mutableStateOf(NeonPresetStore.presets(context)) }
+    var intensity by remember { mutableFloatStateOf(0.85f) }
+    var radius by remember { mutableFloatStateOf(0.18f) }
+    var opacity by remember { mutableFloatStateOf(1f) }
+    var pulse by remember { mutableStateOf(false) }
+    var hex by remember { mutableStateOf("#00FFFF") }
+    var selectedPresetId by remember { mutableStateOf<String?>(null) }
+
+    Column(
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text("Neon presets", style = FcType.Label, color = Fc.Body)
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            presets.forEach { preset ->
+                val selected = st.stroke?.toInt() == preset.color
+                Column(
+                    Modifier
+                        .width(92.dp).height(58.dp).clip(RoundedCornerShape(10.dp))
+                        .background(if (selected) Color(preset.color.and(0x55FFFFFF)) else Fc.Raised)
+                        .border(1.dp, Color(preset.color), RoundedCornerShape(10.dp))
+                        .clickable(role = Role.RadioButton) {
+                            selectedPresetId = preset.id
+                            intensity = preset.intensity
+                            radius = preset.radius
+                            opacity = preset.opacity
+                            pulse = preset.pulse
+                            hex = "#%06X".format(preset.color and 0x00FFFFFF)
+                            apply(st.copy(stroke = preset.color.toUInt(), shadow = preset.intensity > 0.6f))
+                        }
+                        .padding(8.dp),
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Text(preset.name, style = FcType.Caption, color = Color(preset.color), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+        BasicTextField(
+            value = hex,
+            onValueChange = { hex = it },
+            singleLine = true,
+            textStyle = UiTextStyle(fontFamily = Inter, fontSize = 16.sp, color = Fc.Title),
+            cursorBrush = SolidColor(Fc.Title),
+            modifier = Modifier.fillMaxWidth().border(1.dp, Fc.Divider, RoundedCornerShape(10.dp)).padding(12.dp),
+        )
+        SliderRow("Intensity", "${(intensity * 100).toInt()}%") {
+            FcSlider(intensity, { intensity = it }, description = "Neon intensity", tag = "neon_intensity")
+        }
+        SliderRow("Glow spread", "${(radius * 100).toInt()}%") {
+            FcSlider(radius, { radius = it }, description = "Neon glow spread", tag = "neon_radius")
+        }
+        SliderRow("Opacity", "${(opacity * 100).toInt()}%") {
+            FcSlider(opacity, { opacity = it }, description = "Neon opacity", tag = "neon_opacity")
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SelectChip("Pulse", pulse, { pulse = !pulse })
+            SelectChip("Apply", true, {
+                val rgb = runCatching {
+                    val clean = hex.trim().removePrefix("#").padStart(6, '0').take(6)
+                    val rgb = clean.toInt(16)
+                    (0xFF000000.toInt() or rgb)
+                }.getOrDefault(0xFF00FFFF.toInt())
+                val alpha = (opacity * 255f).toInt().coerceIn(0, 255)
+                val argb = (alpha shl 24) or (rgb and 0x00FFFFFF)
+                apply(st.copy(stroke = argb.toUInt(), shadow = pulse || intensity > 0.7f))
+            })
+            SelectChip("Save", true, {
+                val rgb = runCatching {
+                    val clean = hex.trim().removePrefix("#").padStart(6, '0').take(6)
+                    (0xFF000000.toInt() or clean.toInt(16))
+                }.getOrDefault(0xFF00FFFF.toInt())
+                val preset = NeonPreset(
+                    "custom_${System.currentTimeMillis()}", "Custom Neon",
+                    rgb, intensity, radius, opacity, pulse,
+                )
+                NeonPresetStore.save(context, preset)
+                presets = NeonPresetStore.presets(context)
+            })
+            if (selectedPresetId?.startsWith("custom_") == true) {
+                SelectChip("Delete", true, {
+                    selectedPresetId?.let { NeonPresetStore.delete(context, it) }
+                    presets = NeonPresetStore.presets(context)
+                    selectedPresetId = null
+                })
             }
         }
     }

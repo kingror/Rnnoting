@@ -161,6 +161,13 @@ private fun HomeTopBar(vm: AppViewModel) {
             Text("RORN", style = FcType.Header, color = Fc.Title, maxLines = 1, softWrap = false)
         }
         Spacer(Modifier.weight(1f))
+        FcIconButton(
+            LucideIcons.Download.glyph(),
+            "Export history",
+            { vm.openExportHistory() },
+            size = 48.dp,
+            modifier = Modifier.testTag("home_export_history"),
+        )
         Box(
             Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button) { vm.toggleTheme() }
                 .testTag("home_theme_button").semantics { contentDescription = "Themes" },

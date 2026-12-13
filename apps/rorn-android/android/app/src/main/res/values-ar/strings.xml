@@ -18,4 +18,12 @@
     <string name="duplicate">تكرار</string>
     <string name="delete">حذف</string>
     <string name="duration_empty">—</string>
+    <string name="export_history">سجل التصدير</string>
+    <string name="no_exports">لا توجد عمليات تصدير بعد.</string>
+    <string name="watermark">علامة مائية</string>
+    <string name="custom_neon">نيون مخصص</string>
+    <string name="neon_presets">الإعدادات المسبقة للنيون</string>
+    <string name="missing_export">الملف مفقود أو تم نقله</string>
+    <string name="delete_export">حذف التصدير؟</string>
+    <string name="share">مشاركة</string>
 </resources>

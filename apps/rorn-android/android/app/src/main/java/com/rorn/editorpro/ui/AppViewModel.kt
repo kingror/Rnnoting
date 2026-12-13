@@ -7,6 +7,7 @@ import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Environment
 import android.provider.MediaStore
+import androidx.core.content.FileProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -25,6 +26,9 @@ import com.rorn.editorpro.ui.editor.EditorController
 import com.rorn.editorpro.ui.editor.EditorHost
 import com.rorn.editorpro.ui.editor.PickKind
 import java.io.File
+import java.io.FileOutputStream
+import org.json.JSONArray
+import org.json.JSONObject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -36,7 +40,7 @@ import com.rorn.editorpro.ui.ThemeMode
 import com.rorn.editorpro.ui.startup.StartupInitializer
 
 /** The screens. */
-enum class Screen { Home, Editor, Export, Settings, About, Licences }
+enum class Screen { Home, Editor, Export, ExportHistory, Settings, About, Licences }
 
 /** How a new project starts. */
 enum class NewProject { PhotoLibrary, Files, Blank, ExtractAudio }
@@ -53,6 +57,19 @@ sealed interface ExportPhase {
     data class Done(val uri: Uri, val path: String) : ExportPhase
     data class Failed(val message: String) : ExportPhase
 }
+
+data class ExportHistoryItem(
+    val id: String,
+    val fileName: String,
+    val path: String,
+    val uri: String,
+    val width: Int,
+    val height: Int,
+    val fps: Int,
+    val durationMillis: Long,
+    val fileSize: Long,
+    val timestamp: Long,
+)
 
 /**
  * All of the app's state: the screen, the projects on Home, the open editor and the export. The
@@ -114,15 +131,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app), EditorHost {
     var exportSheet by mutableStateOf(false)
     private var exportJob: Job? = null
     private var exportEngineJob: ULong? = null
+    var exportHistory by mutableStateOf<List<ExportHistoryItem>>(emptyList())
+        private set
+    var pendingExportDelete by mutableStateOf<ExportHistoryItem?>(null)
 
     val messages = Channel<String>(Channel.BUFFERED)
     val pickRequests = Channel<PickRequest>(Channel.BUFFERED)
     val micRequests = Channel<() -> Unit>(Channel.BUFFERED)
     val shareRequests = Channel<Uri>(Channel.BUFFERED)
+    val openRequests = Channel<Uri>(Channel.BUFFERED)
 
     val appVersion: String = runCatching { app.packageManager.getPackageInfo(app.packageName, 0).versionName }.getOrNull() ?: ""
 
     init {
+        exportHistory = loadExportHistory()
         viewModelScope.launch {
             startupProgress.collect {
                 initializationProgress = it.progress
@@ -246,6 +268,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app), EditorHost {
             Screen.About -> Screen.Settings
             Screen.Licences -> Screen.About
             Screen.Settings -> Screen.Home
+            Screen.ExportHistory -> Screen.Home
             Screen.Export -> if (editor != null) Screen.Editor else Screen.Home
             else -> Screen.Home
         }
@@ -414,6 +437,24 @@ class AppViewModel(app: Application) : AndroidViewModel(app), EditorHost {
                             exportPhase = if (st.error == "cancelled") ExportPhase.Settings else ExportPhase.Failed(st.error ?: "The export failed.")
                         } else {
                             val uri = withContext(Dispatchers.IO) { saveToMovies(out, name) }
+                            val durationMillis = ed.timeline?.let { t ->
+                                if (t.rateNum <= 0L) 0L else (t.duration * 1000L * t.rateDen) / t.rateNum
+                            } ?: 0L
+                            val plan = plan
+                            recordExport(
+                                ExportHistoryItem(
+                                    id = "export_${System.currentTimeMillis()}",
+                                    fileName = "$name.mp4",
+                                    path = out.absolutePath,
+                                    uri = uri.toString(),
+                                    width = plan?.width?.toInt() ?: 0,
+                                    height = plan?.height?.toInt() ?: 0,
+                                    fps = exportSettings.fps.toInt(),
+                                    durationMillis = durationMillis,
+                                    fileSize = out.length(),
+                                    timestamp = System.currentTimeMillis(),
+                                )
+                            )
                             exportPhase = ExportPhase.Done(uri, out.absolutePath)
                         }
                         break
@@ -478,7 +519,121 @@ class AppViewModel(app: Application) : AndroidViewModel(app), EditorHost {
     }
 
     fun share(uri: Uri) {
-        shareRequests.trySend(uri)
+        val ctx = getApplication<Application>()
+        viewModelScope.launch(Dispatchers.IO) {
+            val shareDir = File(ctx.cacheDir, "share").apply { mkdirs() }
+            shareDir.listFiles()?.forEach { it.delete() }
+            val file = File(shareDir, "RORN_${System.currentTimeMillis()}.mp4")
+            val copied = runCatching {
+                if (uri.scheme == "content") {
+                    ctx.contentResolver.openInputStream(uri)?.use { input ->
+                        FileOutputStream(file).use { output -> input.copyTo(output) }
+                    } ?: throw java.io.IOException("The exported video is unavailable.")
+                } else {
+                    val source = if (uri.scheme == "file") Uri.parse(uri.toString()).path?.let(::File) else File(uri.toString())
+                    val resolved = source ?: throw java.io.IOException("The exported video is unavailable.")
+                    if (!resolved.isFile) throw java.io.IOException("The exported video is unavailable.")
+                    resolved.copyTo(file, overwrite = true)
+                }
+                file
+            }.getOrElse {
+                tell(it.message ?: "The exported video is unavailable.")
+                return@launch
+            }
+            val shareUri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", copied)
+            withContext(Dispatchers.Main) { shareRequests.trySend(shareUri) }
+        }
+    }
+
+    fun shareExportPath(path: String) {
+        val file = File(path)
+        if (file.isFile) share(Uri.fromFile(file)) else tell("This export is missing or has moved.")
+    }
+
+    fun shareExportItem(item: ExportHistoryItem) {
+        val file = File(item.path)
+        if (file.isFile) {
+            share(Uri.fromFile(file))
+        } else if (item.uri.startsWith("content://")) {
+            share(Uri.parse(item.uri))
+        } else {
+            tell("This export is missing or has moved.")
+        }
+    }
+
+    fun openExportHistory() {
+        screen = Screen.ExportHistory
+    }
+
+    fun openExport(item: ExportHistoryItem) {
+        val uri = runCatching { Uri.parse(item.uri) }.getOrNull()
+        val file = File(item.path)
+        if (uri != null && item.uri.startsWith("content://")) {
+            openRequests.trySend(uri)
+        } else if (file.isFile) {
+            val ctx = getApplication<Application>()
+            val cache = File(ctx.cacheDir, "share").apply { mkdirs() }
+            val copy = File(cache, "open_${file.name}")
+            runCatching { file.copyTo(copy, overwrite = true) }.onSuccess {
+                openRequests.trySend(FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", copy))
+            }.onFailure { tell("This export is missing or has moved.") }
+        } else {
+            tell("This export is missing or has moved.")
+        }
+    }
+
+    fun deleteExportHistory(item: ExportHistoryItem, deleteFile: Boolean) {
+        pendingExportDelete = null
+        exportHistory = exportHistory.filterNot { it.id == item.id }
+        saveExportHistory()
+        if (deleteFile) {
+            runCatching {
+                val file = File(item.path)
+                if (file.isFile) file.delete()
+                if (item.uri.startsWith("content://")) {
+                    getApplication<Application>().contentResolver.delete(Uri.parse(item.uri), null, null)
+                }
+            }.onFailure { tell("The history entry was removed, but the file could not be deleted.") }
+        }
+    }
+
+    private fun recordExport(item: ExportHistoryItem) {
+        exportHistory = listOf(item) + exportHistory.filterNot { it.id == item.id }.take(99)
+        saveExportHistory()
+    }
+
+    private fun loadExportHistory(): List<ExportHistoryItem> {
+        val raw = preferences.getString("export_history", "[]") ?: "[]"
+        return runCatching {
+            val array = JSONArray(raw)
+            (0 until array.length()).mapNotNull { i ->
+                val o = array.optJSONObject(i) ?: return@mapNotNull null
+                ExportHistoryItem(
+                    o.optString("id"), o.optString("fileName"), o.optString("path"), o.optString("uri"),
+                    o.optInt("width"), o.optInt("height"), o.optInt("fps"),
+                    o.optLong("durationMillis"), o.optLong("fileSize"), o.optLong("timestamp"),
+                )
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    private fun saveExportHistory() {
+        val array = JSONArray()
+        exportHistory.forEach { item ->
+            array.put(JSONObject().apply {
+                put("id", item.id)
+                put("fileName", item.fileName)
+                put("path", item.path)
+                put("uri", item.uri)
+                put("width", item.width)
+                put("height", item.height)
+                put("fps", item.fps)
+                put("durationMillis", item.durationMillis)
+                put("fileSize", item.fileSize)
+                put("timestamp", item.timestamp)
+            })
+        }
+        preferences.edit().putString("export_history", array.toString()).apply()
     }
 
     fun finishExport() {
