@@ -1,20 +1,27 @@
 package com.rorn.editorpro.ui.startup
 
 import android.app.Application
-import android.content.Context
 import android.content.pm.PackageManager
 import android.media.MediaCodecList
 import android.os.Build
+import android.os.SystemClock
 import android.provider.MediaStore
+import com.rorn.editorpro.R
 import com.rorn.editorpro.RornApplication
 import com.rorn.editorpro.engine.Engine
 import com.rorn.editorpro.engine.ProjectEntry
 import com.rorn.editorpro.engine.Projects
 import com.rorn.editorpro.engine.userMessage
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withContext
 
 class StartupInitializer(
@@ -25,56 +32,157 @@ class StartupInitializer(
     val progress: StateFlow<StartupProgress> = _progress.asStateFlow()
 
     suspend fun run(): StartupResult = withContext(Dispatchers.Default) {
-        update(0f, "Loading native RORN engine")
-
-        val nativeResult = runCatching {
-            System.loadLibrary("rorn_android")
-            app.getSharedPreferences("startup", Context.MODE_PRIVATE)
+        val resources = pacedStage(0f, 0.35f, "Checking resources...", 4_500L) {
+            withContext(Dispatchers.IO) { inspectResources(app, projects) }
         }
-        if (nativeResult.isFailure) {
-            update(0.25f, "Native engine unavailable")
-            return@withContext StartupResult(null, emptyList(), nativeResult.exceptionOrNull()?.userMessage)
+        if (!resources.storageAvailable) {
+            android.util.Log.w("RornStartup", "One or more app storage directories are unavailable.")
         }
-
-        update(0.12f, "Starting native engine session")
-        val engineResult = app as RornApplication
-        val engine = engineResult.engine.await()
-        update(0.25f, "Native engine ready")
-
-        engine.onFailure {
-            update(0.25f, "Native engine failed")
+        if (!resources.localMediaAvailable) {
+            android.util.Log.w("RornStartup", "A saved project's local media directory is unavailable.")
+        }
+        if (!resources.hardwarePipelineAvailable) {
+            android.util.Log.i("RornStartup", "Hardware codec/GPU support is limited; software fallback will be used.")
         }
 
-        update(0.32f, "Checking hardware codecs")
-        val codecsReady = probeHardwareCodecs()
-        update(0.50f, if (codecsReady) "Hardware codecs and GPU ready" else "Software codec fallback ready")
-
-        update(0.58f, "Preparing workspace")
-        val projectList = withContext(Dispatchers.IO) {
-            prepareWorkspace(app, projects)
+        val localVersion = pacedStage(0.35f, 0.70f, "Checking for updates...", 4_500L) {
+            withContext(Dispatchers.IO) { inspectLocalVersionAndManifests(app) }
         }
-        update(0.80f, "Indexing saved projects")
+        android.util.Log.i(
+            "RornStartup",
+            "Checked app version ${localVersion.version}, latest ${localVersion.latestVersion ?: "unavailable"}, and ${localVersion.manifestCount} local manifests.",
+        )
 
-        val recent = withContext(Dispatchers.IO) {
-            indexRecentMedia(app)
-            projectList.take(6).forEach { project ->
-                runCatching {
-                    if (project.poster.isFile) android.graphics.BitmapFactory.decodeFile(project.poster.absolutePath)?.recycle()
+        // The optional public version lookup has strict timeouts and does not fail offline startup.
+        val engineResult: Result<Engine> = pacedStage(0.70f, 0.86f, "Loading engines...", 2_250L) {
+            runCatching {
+                System.loadLibrary("rorn_android")
+                (app as RornApplication).engine.await().getOrThrow()
+            }
+        }
+
+        val recent = pacedStage(0.86f, 1f, "Loading app resources...", 2_250L) {
+            withContext(Dispatchers.IO) {
+                indexRecentMedia(app)
+                projects.list().also { projectList ->
+                    projectList.take(6).forEach { project ->
+                        if (project.poster.isFile) {
+                            android.graphics.BitmapFactory.decodeFile(project.poster.absolutePath)?.recycle()
+                        }
+                    }
                 }
             }
-            projectList
         }
 
-        update(1f, "Ready")
+        update(1f, if (engineResult.isSuccess) "Ready" else "Engine unavailable")
         StartupResult(
-            engine = engine.getOrNull(),
+            engine = engineResult.getOrNull(),
             projects = recent,
-            engineError = engine.exceptionOrNull()?.userMessage,
+            engineError = engineResult.exceptionOrNull()?.userMessage,
         )
+    }
+
+    private suspend fun <T> pacedStage(
+        start: Float,
+        end: Float,
+        label: String,
+        minimumMillis: Long,
+        work: suspend () -> T,
+    ): T = supervisorScope {
+        val started = SystemClock.elapsedRealtime()
+        val task = async(Dispatchers.IO) { work() }
+        while (true) {
+            val elapsed = SystemClock.elapsedRealtime() - started
+            val complete = task.isCompleted
+            val fraction = (elapsed.toFloat() / minimumMillis).coerceIn(0f, 1f)
+                .let { if (complete) it else it.coerceAtMost(0.96f) }
+            update(start + (end - start) * fraction, label)
+            if (complete && elapsed >= minimumMillis) break
+            delay(if (elapsed >= minimumMillis) 50L else minOf(50L, minimumMillis - elapsed))
+        }
+        val result = task.await()
+        update(end, label)
+        result
     }
 
     private fun update(progress: Float, label: String) {
         _progress.value = StartupProgress(progress, label)
+    }
+
+    private data class ResourceStatus(
+        val storageAvailable: Boolean,
+        val localMediaAvailable: Boolean,
+        val hardwarePipelineAvailable: Boolean,
+    )
+
+    private data class LocalVersionStatus(val version: String, val latestVersion: String?, val manifestCount: Int)
+
+    private fun inspectResources(app: Application, projects: Projects): ResourceStatus {
+        prepareWorkspace(app)
+        val storageAvailable = listOf(app.filesDir, app.cacheDir, java.io.File(app.filesDir, "projects"))
+            .all { it.isDirectory && it.canRead() && it.canWrite() }
+        val localMediaAvailable = projects.list().all { project ->
+            !project.mediaDir.exists() || project.mediaDir.isDirectory && project.mediaDir.canRead()
+        }
+        app.assets.list("").orEmpty()
+        app.resources.getResourceName(R.drawable.ic_rorn_logo)
+        app.resources.getResourceName(R.font.inter_regular)
+        val hardwarePipelineAvailable = probeHardwareCodecs()
+        return ResourceStatus(storageAvailable, localMediaAvailable, hardwarePipelineAvailable)
+    }
+
+    private fun inspectLocalVersionAndManifests(app: Application): LocalVersionStatus {
+        val version = app.packageManager.getPackageInfo(app.packageName, 0).versionName.orEmpty()
+        val assetManifests = findAssetManifests(app, "", 0)
+        val modelDirectory = java.io.File(app.filesDir, "engine/models")
+        val modelManifests = modelDirectory.listFiles()
+            .orEmpty()
+            .count { it.isFile && it.name.contains("manifest", ignoreCase = true) }
+        val latestVersion = checkLatestVersion()
+        return LocalVersionStatus(version, latestVersion, assetManifests.size + modelManifests)
+    }
+
+    private fun checkLatestVersion(): String? {
+        val connection = try {
+            URL("https://api.github.com/repos/kingror/Rnnoting/releases/latest").openConnection() as HttpURLConnection
+        } catch (error: IOException) {
+            android.util.Log.i("RornStartup", "Online version check unavailable: ${error.message}")
+            return null
+        }
+        return try {
+            connection.connectTimeout = 1_500
+            connection.readTimeout = 1_500
+            connection.requestMethod = "GET"
+            connection.setRequestProperty("Accept", "application/vnd.github+json")
+            connection.setRequestProperty("User-Agent", "RORN-Studio")
+            if (connection.responseCode != HttpURLConnection.HTTP_OK) {
+                null
+            } else {
+                org.json.JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                    .optString("tag_name", "")
+                    .takeIf(String::isNotBlank)
+            }
+        } catch (error: IOException) {
+            android.util.Log.i("RornStartup", "Online version check unavailable: ${error.message}")
+            null
+        } catch (error: org.json.JSONException) {
+            android.util.Log.w("RornStartup", "Online version response was invalid.", error)
+            null
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun findAssetManifests(app: Application, path: String, depth: Int): List<String> {
+        if (depth > 2) return emptyList()
+        return app.assets.list(path).orEmpty().flatMap { name ->
+            val child = if (path.isEmpty()) name else "$path/$name"
+            when {
+                name.endsWith(".json", ignoreCase = true) && name.contains("manifest", ignoreCase = true) -> listOf(child)
+                depth < 2 && app.assets.list(child).orEmpty().isNotEmpty() -> findAssetManifests(app, child, depth + 1)
+                else -> emptyList()
+            }
+        }
     }
 
     private fun probeHardwareCodecs(): Boolean {
@@ -89,7 +197,7 @@ class StartupInitializer(
         return mediaReady && gpuReady
     }
 
-    private fun prepareWorkspace(app: Application, projects: Projects): List<ProjectEntry> {
+    private fun prepareWorkspace(app: Application) {
         val tempNames = listOf("export", "thumbnails", "speech")
         tempNames.forEach { name ->
             val dir = java.io.File(app.cacheDir, name)
@@ -100,25 +208,38 @@ class StartupInitializer(
             }
         }
         java.io.File(app.cacheDir, "startup").mkdirs()
-        return projects.list()
     }
 
     private fun indexRecentMedia(app: Application) {
         val projections = arrayOf(MediaStore.MediaColumns._ID)
-        app.contentResolver.query(
-            MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
-            projections,
-            null,
-            null,
-            "${MediaStore.MediaColumns.DATE_ADDED} DESC",
-        )?.use { it.moveToFirst() }
-        app.contentResolver.query(
-            MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
-            projections,
-            null,
-            null,
-            "${MediaStore.MediaColumns.DATE_ADDED} DESC",
-        )?.use { it.moveToFirst() }
+        val mediaPermission = if (Build.VERSION.SDK_INT >= 33) {
+            android.Manifest.permission.READ_MEDIA_VIDEO
+        } else {
+            android.Manifest.permission.READ_EXTERNAL_STORAGE
+        }
+        if (app.checkSelfPermission(mediaPermission) == PackageManager.PERMISSION_GRANTED) {
+            app.contentResolver.query(
+                MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
+                projections,
+                null,
+                null,
+                "${MediaStore.MediaColumns.DATE_ADDED} DESC",
+            )?.use { it.moveToFirst() }
+        }
+        val imagePermission = if (Build.VERSION.SDK_INT >= 33) {
+            android.Manifest.permission.READ_MEDIA_IMAGES
+        } else {
+            android.Manifest.permission.READ_EXTERNAL_STORAGE
+        }
+        if (app.checkSelfPermission(imagePermission) == PackageManager.PERMISSION_GRANTED) {
+            app.contentResolver.query(
+                MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                projections,
+                null,
+                null,
+                "${MediaStore.MediaColumns.DATE_ADDED} DESC",
+            )?.use { it.moveToFirst() }
+        }
     }
 
     data class StartupResult(
