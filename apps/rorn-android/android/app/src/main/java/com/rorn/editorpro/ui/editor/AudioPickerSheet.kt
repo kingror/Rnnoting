@@ -89,6 +89,17 @@ fun AudioPickerSheet(ed: EditorController, close: () -> Unit, modifier: Modifier
                 Text("Browse files", style = FcType.Label, color = Fc.AccentLight)
             }
         }
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            AudioAction("Voiceover", Modifier.weight(1f)) { ed.panel = Panel.Voiceover }
+            AudioAction("Text to speech", Modifier.weight(1f)) { ed.panel = Panel.Speech(null) }
+            AudioAction("Extract audio", Modifier.weight(1f)) {
+                close()
+                ed.extractAudioFromFile()
+            }
+        }
         LazyColumn(
             Modifier.fillMaxWidth().heightIn(max = 320.dp).padding(horizontal = 12.dp),
         ) {
@@ -132,5 +143,18 @@ fun AudioPickerSheet(ed: EditorController, close: () -> Unit, modifier: Modifier
             }
         }
         Spacer(Modifier.height(12.dp))
+    }
+}
+
+@Composable
+private fun AudioAction(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Box(
+        modifier.height(44.dp).clip(RoundedCornerShape(12.dp))
+            .background(Fc.Raised)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 6.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(label, style = FcType.Caption, color = Fc.Body, maxLines = 2)
     }
 }
