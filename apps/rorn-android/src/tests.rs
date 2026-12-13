@@ -4,7 +4,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use rorn_engine::export as fx;
 use rorn_media::generators::GeneratorSource;
 use rorn_media::{DemoScene, Generator, MediaSource};
-use rorn_project::{ItemId, ItemKind, Label, MediaClip, MediaRef, Project, SequenceSettings, TrackKind};
+use rorn_project::{ClipId, ItemId, ItemKind, Label, MediaClip, MediaRef, Project, SequenceSettings, TrackKind};
 use rorn_time::{FrameRate, TimeRange};
 
 use super::*;
@@ -100,6 +100,44 @@ fn two_clips() -> (Arc<MobileSession>, PathBuf, Vec<u64>) {
     m.new_project("Test".into(), 1080, 1920, 30).unwrap();
     let ids = m.add_media(vec![a, b]).unwrap();
     (m, d, ids)
+}
+
+#[test]
+fn chroma_key_parameter_edits_ensure_one_enabled_ultra_key() {
+    let (m, _d, ids) = two_clips();
+    let clip = ids[0];
+    m.set_chroma_key_param(clip, "tolerance".into(), 32.0).unwrap();
+    m.set_chroma_key_param(clip, "soften".into(), 18.0).unwrap();
+    m.set_chroma_key_param(clip, "spill".into(), 64.0).unwrap();
+    m.set_chroma_key_color(clip, 0.1, 0.8, 0.3).unwrap();
+    m.apply_chroma_key(clip).unwrap();
+
+    let effect_index = {
+        let session = m.lock();
+        let item = session.active_sequence().unwrap().find_item(ClipId(clip)).unwrap().1;
+        let instances: Vec<_> = item.effects.iter().filter(|effect| effect.effect == "ultra_key").collect();
+        assert_eq!(instances.len(), 1);
+        let effect = instances[0];
+        assert!(effect.enabled);
+        assert_eq!(effect.param("tolerance").unwrap().value.as_f64(), Some(32.0));
+        assert_eq!(effect.param("soften").unwrap().value.as_f64(), Some(18.0));
+        assert_eq!(effect.param("spill").unwrap().value.as_f64(), Some(64.0));
+        assert!(effect.param("key_color").unwrap().value.as_color().is_some());
+        item.effects.iter().position(|candidate| candidate.effect == "ultra_key").unwrap()
+    };
+    m.execute(
+        "effects.toggleEnabled".into(),
+        serde_json::json!({"clip": clip, "index": effect_index}).to_string(),
+    )
+    .unwrap();
+    m.set_chroma_key_param(clip, "tolerance".into(), 41.0).unwrap();
+
+    let session = m.lock();
+    let item = session.active_sequence().unwrap().find_item(ClipId(clip)).unwrap().1;
+    let effects: Vec<_> = item.effects.iter().filter(|effect| effect.effect == "ultra_key").collect();
+    assert_eq!(effects.len(), 1);
+    assert!(effects[0].enabled);
+    assert_eq!(effects[0].param("tolerance").unwrap().value.as_f64(), Some(41.0));
 }
 
 #[test]
