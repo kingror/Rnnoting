@@ -2,4 +2,20 @@
 <resources>
     <string name="app_name">RORN inc</string>
     <string name="open_with">Open in RORN inc</string>
+    <string name="loading_check_resources">Checking resources...</string>
+    <string name="loading_check_updates">Checking for updates...</string>
+    <string name="loading_engines">Loading engines...</string>
+    <string name="from_gallery">From Gallery</string>
+    <string name="blank_canvas">Blank canvas</string>
+    <string name="extract_audio">Extract Audio</string>
+    <string name="your_projects">Your projects</string>
+    <string name="choose_canvas">Choose canvas</string>
+    <string name="create">Create</string>
+    <string name="settings">Settings</string>
+    <string name="themes">Themes</string>
+    <string name="open">Open</string>
+    <string name="rename">Rename</string>
+    <string name="duplicate">Duplicate</string>
+    <string name="delete">Delete</string>
+    <string name="duration_empty">—</string>
 </resources>

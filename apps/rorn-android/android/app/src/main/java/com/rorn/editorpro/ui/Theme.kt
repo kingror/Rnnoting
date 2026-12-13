@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rorn.editorpro.R
 
-enum class ThemeMode { DARK, LIGHT, SYSTEM }
+enum class ThemeMode { RORN, DARK, NIGHT, OCEAN, LIGHT, SYSTEM }
 
 /** RORN inc UI face (OFL; bundled at build time). */
 val Inter = FontFamily(
@@ -150,7 +150,7 @@ object FcSize {
 }
 
 @Composable
-fun RornTheme(mode: ThemeMode = ThemeMode.SYSTEM, content: @Composable () -> Unit) {
+fun RornTheme(mode: ThemeMode = ThemeMode.RORN, content: @Composable () -> Unit) {
     val systemDark = LocalContext.current.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
     val light = mode == ThemeMode.LIGHT || (mode == ThemeMode.SYSTEM && !systemDark)
     if (light) {
@@ -172,6 +172,44 @@ fun RornTheme(mode: ThemeMode = ThemeMode.SYSTEM, content: @Composable () -> Uni
         Fc.Icon = Color(0xFF252B31)
         Fc.Accent = Color(0xFF007A87)
         Fc.AccentLight = Color(0xFF0088CC)
+    } else if (mode == ThemeMode.OCEAN) {
+        Fc.Black = Color(0xFF02070B)
+        Fc.Layer1 = Color(0xFF071219)
+        Fc.Panel = Color(0xFF09151D)
+        Fc.Raised = Color(0xFF10212B)
+        Fc.PanelBand = Color(0xFF09151D)
+        Fc.Lane = Color(0xFF061018)
+        Fc.Hover = Color(0x1CFFFFFF)
+        Fc.Hairline = Color(0x24FFFFFF)
+        Fc.Scrim = Color(0x99000000)
+        Fc.SheetScrim = Color(0x52000000)
+        Fc.Title = Color(0xFFF2FBFF)
+        Fc.Body = Color(0xFFD7EAF2)
+        Fc.Secondary = Color(0xFFA5BCC7)
+        Fc.Detail = Color(0xFF78939E)
+        Fc.Disabled = Color(0xFF44545C)
+        Fc.Icon = Color(0xFFD7EAF2)
+        Fc.Accent = Color(0xFF39CFFF)
+        Fc.AccentLight = Color(0xFF67DFFF)
+    } else if (mode == ThemeMode.NIGHT) {
+        Fc.Black = Color(0xFF050509)
+        Fc.Layer1 = Color(0xFF10101A)
+        Fc.Panel = Color(0xFF171722)
+        Fc.Raised = Color(0xFF20202E)
+        Fc.PanelBand = Color(0xFF171722)
+        Fc.Lane = Color(0xFF0C0C12)
+        Fc.Hover = Color(0x1CFFFFFF)
+        Fc.Hairline = Color(0x24FFFFFF)
+        Fc.Scrim = Color(0x99000000)
+        Fc.SheetScrim = Color(0x52000000)
+        Fc.Title = Color(0xFFF7F5FF)
+        Fc.Body = Color(0xFFDDD9ED)
+        Fc.Secondary = Color(0xFFACA7C2)
+        Fc.Detail = Color(0xFF85809C)
+        Fc.Disabled = Color(0xFF4A465A)
+        Fc.Icon = Color(0xFFDDD9ED)
+        Fc.Accent = Color(0xFFB6A0FF)
+        Fc.AccentLight = Color(0xFFCCBCFF)
     } else {
         Fc.Black = Color(0xFF000000)
         Fc.Layer1 = Color(0xFF121821)

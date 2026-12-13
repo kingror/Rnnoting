@@ -5,6 +5,8 @@ import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,6 +22,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -51,11 +55,13 @@ import com.rorn.editorpro.ui.FcType
 import com.rorn.editorpro.ui.GlyphIcon
 import com.rorn.editorpro.ui.LucideIcons
 import com.rorn.editorpro.ui.Screen
+import com.rorn.editorpro.ui.ThemeMode
+import com.rorn.editorpro.ui.ProxyMode
 import com.rorn.editorpro.ui.glyph
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private const val SOURCE_URL = "https://github.com/RORN-inc/Rnnoting"
+private const val SOURCE_URL = "https://github.com/kingror/Rnnoting"
 
 @Composable
 private fun Page(title: String, onClose: () -> Unit, tag: String, content: @Composable () -> Unit) {
@@ -98,6 +104,10 @@ private fun bytesOnDisk(p: ModelPackage): Long = File(p.dir).listFiles()?.sumOf 
 fun SettingsScreen(vm: AppViewModel) {
     var refresh by remember { mutableIntStateOf(0) }
     var asking by remember { mutableStateOf<ModelPackage?>(null) }
+    var cacheRefresh by remember { mutableIntStateOf(0) }
+    val cacheSize by produceState(0L, cacheRefresh) {
+        value = withContext(Dispatchers.IO) { vm.temporaryCacheSize() }
+    }
     val downloading = ModelDownloads.state?.id
     val stored by produceState(emptyList<Pair<ModelPackage, Long>>(), refresh, downloading) {
         value = withContext(Dispatchers.IO) {
@@ -105,7 +115,102 @@ fun SettingsScreen(vm: AppViewModel) {
         }
     }
     Page("Settings", { vm.back() }, "screen_settings") {
-        Row48("Theme: ${vm.themeMode.name.lowercase().replaceFirstChar { it.uppercase() }}") { vm.toggleTheme() }
+        Text("Appearance", style = FcType.Label, color = Fc.Secondary)
+        Spacer(Modifier.height(8.dp))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            listOf(ThemeMode.RORN, ThemeMode.DARK, ThemeMode.OCEAN, ThemeMode.NIGHT).forEach { mode ->
+                val selected = vm.themeMode == mode
+                Box(
+                    Modifier.weight(1f).padding(horizontal = 3.dp).height(44.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (selected) Fc.Accent else Fc.Raised)
+                        .clickable(role = Role.Button) { vm.setTheme(mode) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(mode.name.lowercase().replaceFirstChar { it.uppercase() }, style = FcType.Caption, color = if (selected) Fc.Black else Fc.Body)
+                }
+            }
+        }
+        Spacer(Modifier.height(20.dp))
+        Text("Default export", style = FcType.Label, color = Fc.Secondary)
+        Spacer(Modifier.height(8.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+            listOf(720, 1080, 2160).forEach { resolution ->
+                val label = if (resolution == 2160) "4K" else "${resolution}p"
+                Box(
+                    Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(10.dp))
+                        .background(if (vm.defaultExportResolution == resolution) Fc.Accent else Fc.Raised)
+                        .clickable(role = Role.Button) { vm.updateDefaultExportResolution(resolution) },
+                    contentAlignment = Alignment.Center,
+                ) { Text(label, style = FcType.Caption, color = if (vm.defaultExportResolution == resolution) Fc.Black else Fc.Body) }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+            listOf(30, 60).forEach { fps ->
+                Box(
+                    Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(10.dp))
+                        .background(if (vm.defaultExportFps == fps) Fc.Accent else Fc.Raised)
+                        .clickable(role = Role.Button) { vm.updateDefaultExportFps(fps) },
+                    contentAlignment = Alignment.Center,
+                ) { Text("${fps} FPS", style = FcType.Caption, color = if (vm.defaultExportFps == fps) Fc.Black else Fc.Body) }
+            }
+        }
+        Spacer(Modifier.height(20.dp))
+        Text("Default canvas", style = FcType.Label, color = Fc.Secondary)
+        Spacer(Modifier.height(8.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+            listOf("16:9", "9:16", "1:1").forEach { ratio ->
+                Box(
+                    Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(10.dp))
+                        .background(if (vm.defaultCanvasRatio == ratio) Fc.Accent else Fc.Raised)
+                        .clickable(role = Role.Button) { vm.updateDefaultCanvasRatio(ratio) },
+                    contentAlignment = Alignment.Center,
+                ) { Text(ratio, style = FcType.Caption, color = if (vm.defaultCanvasRatio == ratio) Fc.Black else Fc.Body) }
+            }
+        }
+        Spacer(Modifier.height(20.dp))
+        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Auto-save drafts", style = FcType.Body, color = Fc.Body)
+                Text("Save project changes while editing", style = FcType.BodySmall, color = Fc.Detail)
+            }
+            Switch(
+                checked = vm.autoSaveDrafts,
+                onCheckedChange = vm::updateAutoSaveDrafts,
+                colors = SwitchDefaults.colors(checkedThumbColor = Fc.Black, checkedTrackColor = Fc.Accent),
+            )
+        }
+        Text("Language", style = FcType.Label, color = Fc.Secondary)
+        Spacer(Modifier.height(8.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
+            listOf("en", "de", "ru", "fr", "pl", "ar").forEach { code ->
+                Box(
+                    Modifier.weight(1f).height(36.dp).clip(RoundedCornerShape(9.dp))
+                        .background(if (vm.language == code) Fc.Accent else Fc.Raised)
+                        .clickable(role = Role.Button) { vm.updateLanguage(code) },
+                    contentAlignment = Alignment.Center,
+                ) { Text(code, style = FcType.Caption, color = if (vm.language == code) Fc.Black else Fc.Body) }
+            }
+        }
+        Spacer(Modifier.height(20.dp))
+        Text("Proxy / Preview", style = FcType.Label, color = Fc.Secondary)
+        Spacer(Modifier.height(8.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+            ProxyMode.entries.forEach { mode ->
+                Box(
+                    Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(10.dp))
+                        .background(if (vm.proxyMode == mode) Fc.Accent else Fc.Raised)
+                        .clickable(role = Role.Button) { vm.updateProxyMode(mode) },
+                    contentAlignment = Alignment.Center,
+                ) { Text(mode.name, style = FcType.Caption, color = if (vm.proxyMode == mode) Fc.Black else Fc.Body) }
+            }
+        }
+        Spacer(Modifier.height(20.dp))
+        Row48("Clear cache · ${android.text.format.Formatter.formatShortFileSize(androidx.compose.ui.platform.LocalContext.current, cacheSize)}") {
+            vm.clearTemporaryCache()
+            cacheRefresh++
+        }
         Row48("About RORN") { vm.show(Screen.About) }
         if (stored.isNotEmpty()) {
             Spacer(Modifier.height(24.dp))

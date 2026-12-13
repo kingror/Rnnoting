@@ -41,6 +41,8 @@ enum class Screen { Home, Editor, Export, Settings, About, Licences }
 /** How a new project starts. */
 enum class NewProject { PhotoLibrary, Files, Blank, ExtractAudio }
 
+enum class ProxyMode { Balanced, Quality, Speed }
+
 /** A request for the activity: show a picker and hand back what was chosen. */
 data class PickRequest(val kind: PickKind, val onPicked: (List<Uri>) -> Unit)
 
@@ -59,7 +61,21 @@ sealed interface ExportPhase {
 class AppViewModel(app: Application) : AndroidViewModel(app), EditorHost {
     private val preferences = app.getSharedPreferences("rorn_preferences", android.content.Context.MODE_PRIVATE)
     var themeMode by mutableStateOf(
-        runCatching { ThemeMode.valueOf(preferences.getString("theme_mode", ThemeMode.SYSTEM.name) ?: ThemeMode.SYSTEM.name) }.getOrDefault(ThemeMode.SYSTEM)
+        runCatching { ThemeMode.valueOf(preferences.getString("theme_mode", ThemeMode.RORN.name) ?: ThemeMode.RORN.name) }.getOrDefault(ThemeMode.RORN)
+    )
+        private set
+    var defaultExportResolution by mutableStateOf(preferences.getInt("default_export_resolution", 1080))
+        private set
+    var defaultExportFps by mutableStateOf(preferences.getInt("default_export_fps", 30).coerceIn(24, 60))
+        private set
+    var defaultCanvasRatio by mutableStateOf(preferences.getString("default_canvas_ratio", "16:9") ?: "16:9")
+        private set
+    var autoSaveDrafts by mutableStateOf(preferences.getBoolean("auto_save_drafts", true))
+        private set
+    var language by mutableStateOf(preferences.getString("language", "en") ?: "en")
+        private set
+    var proxyMode by mutableStateOf(
+        runCatching { ProxyMode.valueOf(preferences.getString("proxy_mode", ProxyMode.Balanced.name) ?: ProxyMode.Balanced.name) }.getOrDefault(ProxyMode.Balanced)
     )
         private set
     var initializationProgress by mutableStateOf(0f)
@@ -89,9 +105,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app), EditorHost {
     // home dialogs
     var renaming by mutableStateOf<ProjectEntry?>(null)
     var deleting by mutableStateOf<ProjectEntry?>(null)
+    var blankCanvasChooser by mutableStateOf(false)
 
     // export
-    var exportSettings by mutableStateOf(ExportSettings(1080u, 30u, ExportQuality.HIGH))
+    var exportSettings by mutableStateOf(ExportSettings(defaultExportResolution.toUInt(), defaultExportFps.toUInt(), ExportQuality.HIGH))
     var exportPhase by mutableStateOf<ExportPhase>(ExportPhase.Settings)
         private set
     var exportSheet by mutableStateOf(false)
@@ -131,13 +148,63 @@ class AppViewModel(app: Application) : AndroidViewModel(app), EditorHost {
     }
 
     fun toggleTheme() {
-        setTheme(
-            when (themeMode) {
-                ThemeMode.DARK -> ThemeMode.LIGHT
-                ThemeMode.LIGHT -> ThemeMode.SYSTEM
-                ThemeMode.SYSTEM -> ThemeMode.DARK
-            },
-        )
+        val presets = listOf(ThemeMode.RORN, ThemeMode.DARK, ThemeMode.OCEAN, ThemeMode.NIGHT)
+        val current = presets.indexOf(themeMode).takeIf { it >= 0 } ?: 0
+        setTheme(presets[(current + 1) % presets.size])
+    }
+
+    fun updateDefaultExportResolution(resolution: Int) {
+        defaultExportResolution = resolution
+        preferences.edit().putInt("default_export_resolution", resolution).apply()
+        exportSettings = exportSettings.copy(shortSide = resolution.toUInt())
+    }
+
+    fun updateDefaultExportFps(fps: Int) {
+        defaultExportFps = fps
+        preferences.edit().putInt("default_export_fps", fps).apply()
+        exportSettings = exportSettings.copy(fps = fps.toUInt())
+    }
+
+    fun updateDefaultCanvasRatio(ratio: String) {
+        defaultCanvasRatio = ratio
+        preferences.edit().putString("default_canvas_ratio", ratio).apply()
+    }
+
+    fun updateAutoSaveDrafts(enabled: Boolean) {
+        autoSaveDrafts = enabled
+        preferences.edit().putBoolean("auto_save_drafts", enabled).apply()
+    }
+
+    fun updateLanguage(code: String) {
+        if (code !in listOf("en", "de", "ru", "fr", "pl", "ar")) return
+        language = code
+        preferences.edit().putString("language", code).apply()
+    }
+
+    fun updateProxyMode(mode: ProxyMode) {
+        proxyMode = mode
+        preferences.edit().putString("proxy_mode", mode.name).apply()
+    }
+
+    fun temporaryCacheSize(): Long {
+        val ctx = getApplication<Application>()
+        return sequenceOf(ctx.cacheDir, ctx.externalCacheDir).filterNotNull()
+            .sumOf { dir -> dir.walkTopDown().filter { it.isFile }.sumOf { it.length() } }
+    }
+
+    fun clearTemporaryCache() {
+        val ctx = getApplication<Application>()
+        viewModelScope.launch(Dispatchers.IO) {
+            val roots = sequenceOf(ctx.cacheDir, ctx.externalCacheDir).filterNotNull()
+            roots.forEach { root ->
+                root.listFiles()?.forEach { child ->
+                    if (child.name != "projects" && child.name != "engine") {
+                        runCatching { child.deleteRecursively() }
+                    }
+                }
+            }
+            tell("Temporary preview and render cache cleared.")
+        }
     }
 
     // ---- EditorHost ----
@@ -154,15 +221,19 @@ class AppViewModel(app: Application) : AndroidViewModel(app), EditorHost {
 
     override fun export() {
         exportPhase = ExportPhase.Settings
-        val t = editor?.timeline
-        val short = t?.let { minOf(it.width, it.height).toInt() } ?: 1080
-        exportSettings = ExportSettings(if (short == 720 || short == 1080 || short == 2160) short.toUInt() else 1080u, 30u, ExportQuality.HIGH)
+        exportSettings = ExportSettings(
+            defaultExportResolution.toUInt(),
+            defaultExportFps.toUInt(),
+            ExportQuality.HIGH,
+        )
         screen = Screen.Export
     }
 
     override fun requestMicrophone(onGranted: () -> Unit) {
         micRequests.trySend(onGranted)
     }
+
+    override fun autoSaveDrafts(): Boolean = autoSaveDrafts
 
     // ---- navigation ----
 
@@ -186,11 +257,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app), EditorHost {
     fun newProject(how: NewProject) {
         val e = engine ?: return tell(engineProblem ?: "The editor is still starting.")
         when (how) {
-            NewProject.Blank -> viewModelScope.launch {
-                val (w, h) = 1080 to 1920
-                val p = withContext(Dispatchers.IO) { projects.create(projects.todaysName(), w, h) }
-                open(e, p, fresh = true)
-            }
+            NewProject.Blank -> newBlank(defaultCanvasRatio)
             NewProject.PhotoLibrary, NewProject.Files -> pick(if (how == NewProject.PhotoLibrary) PickKind.PhotosAndVideos else PickKind.FilesVisual) { uris ->
                 if (uris.isEmpty()) return@pick
                 viewModelScope.launch {
@@ -208,6 +275,19 @@ class AppViewModel(app: Application) : AndroidViewModel(app), EditorHost {
                     editor?.importAndAdd(listOf(u), audio = true, first = true)
                 }
             }
+        }
+    }
+
+    fun newBlank(ratio: String) {
+        val e = engine ?: return tell(engineProblem ?: "The editor is still starting.")
+        viewModelScope.launch {
+            val (w, h) = when (ratio) {
+                "9:16" -> 1080 to 1920
+                "1:1" -> 1080 to 1080
+                else -> 1920 to 1080
+            }
+            val p = withContext(Dispatchers.IO) { projects.create(projects.todaysName(), w, h) }
+            open(e, p, fresh = true)
         }
     }
 

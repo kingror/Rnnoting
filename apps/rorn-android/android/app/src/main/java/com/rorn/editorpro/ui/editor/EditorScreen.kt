@@ -237,7 +237,7 @@ private fun SideBySide(ed: EditorController) {
 private fun TopBar(ed: EditorController, sideBySide: Boolean) {
     Row(Modifier.fillMaxWidth().height(FcSize.TopBar).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         FcIconButton(LucideIcons.House.glyph(), "Home", { ed.closeEditor() }, modifier = Modifier.testTag("editor_home_button"))
-        ProxyIndicator(ed.proxiesEnabled)
+        ProxyIndicator(ed.proxyEnabledState)
         Spacer(Modifier.weight(1f))
         if (sideBySide) {
             val st = ed.status

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">RORN inc</string>
+    <string name="open_with">In RORN inc öffnen</string>
+    <string name="loading_check_resources">Ressourcen werden geprüft...</string>
+    <string name="loading_check_updates">Updates werden geprüft...</string>
+    <string name="loading_engines">Engines werden geladen...</string>
+    <string name="from_gallery">Aus Galerie</string>
+    <string name="blank_canvas">Leere Leinwand</string>
+    <string name="extract_audio">Audio extrahieren</string>
+    <string name="your_projects">Ihre Projekte</string>
+    <string name="choose_canvas">Leinwand wählen</string>
+    <string name="create">Erstellen</string>
+    <string name="settings">Einstellungen</string>
+    <string name="themes">Themes</string>
+    <string name="open">Öffnen</string>
+    <string name="rename">Umbenennen</string>
+    <string name="duplicate">Duplizieren</string>
+    <string name="delete">Löschen</string>
+    <string name="duration_empty">—</string>
+</resources>

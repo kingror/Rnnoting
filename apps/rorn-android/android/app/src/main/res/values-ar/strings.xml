@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">RORN inc</string>
+    <string name="open_with">فتح في RORN inc</string>
+    <string name="loading_check_resources">جارٍ فحص الموارد...</string>
+    <string name="loading_check_updates">جارٍ التحقق من التحديثات...</string>
+    <string name="loading_engines">جارٍ تحميل المحركات...</string>
+    <string name="from_gallery">من المعرض</string>
+    <string name="blank_canvas">لوحة فارغة</string>
+    <string name="extract_audio">استخراج الصوت</string>
+    <string name="your_projects">مشاريعك</string>
+    <string name="choose_canvas">اختر اللوحة</string>
+    <string name="create">إنشاء</string>
+    <string name="settings">الإعدادات</string>
+    <string name="themes">السمات</string>
+    <string name="open">فتح</string>
+    <string name="rename">إعادة تسمية</string>
+    <string name="duplicate">تكرار</string>
+    <string name="delete">حذف</string>
+    <string name="duration_empty">—</string>
+</resources>

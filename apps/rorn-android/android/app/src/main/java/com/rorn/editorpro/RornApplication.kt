@@ -2,6 +2,8 @@ package com.rorn.editorpro
 
 import android.app.Application
 import android.content.ComponentCallbacks2
+import android.content.Context
+import android.content.res.Configuration
 import android.system.Os
 import com.rorn.editorpro.core.MobileSession
 import com.rorn.editorpro.core.initLogging
@@ -14,9 +16,18 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 class RornApplication : Application() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    override fun attachBaseContext(base: Context) {
+        val code = base.getSharedPreferences("rorn_preferences", Context.MODE_PRIVATE).getString("language", "en") ?: "en"
+        val locale = Locale(code)
+        Locale.setDefault(locale)
+        val config = Configuration(base.resources.configuration).apply { setLocale(locale) }
+        super.attachBaseContext(base.createConfigurationContext(config))
+    }
 
     /** The engine, loaded once per process on a background thread and shared by the screens. */
     val engine: Deferred<Result<Engine>> by lazy {

@@ -45,6 +45,7 @@ import kotlinx.coroutines.withContext
 sealed interface Panel {
     data object Speed : Panel
     data object SpeedRamp : Panel
+    data object Trim : Panel
     data object Volume : Panel
     data object Fade : Panel
     data object Opacity : Panel
@@ -72,6 +73,7 @@ sealed interface Panel {
     data object ColorWheels : Panel
     data object ColorCurves : Panel
     data object LutBrowser : Panel
+    data object ColorGrading : Panel
     data object ScopeOverlay : Panel
     data object Proxy : Panel
     data object AudioDucking : Panel
@@ -83,6 +85,7 @@ enum class Submenu { None, Retime, ClipAudio, AddAudio, Files }
 /** What the editor needs from the rest of the app. */
 interface EditorHost {
     fun tell(message: String)
+    fun autoSaveDrafts(): Boolean
     /** Ask the user for media: [kind] picks the picker; [onPicked] gets what they chose. */
     fun pick(kind: PickKind, onPicked: (List<Uri>) -> Unit)
     fun close()
@@ -140,7 +143,7 @@ class EditorController(
     /** Clips selected for a single atomic batch edit. */
     var batchSelection by mutableStateOf<Set<ULong>>(emptySet())
     var batchMode by mutableStateOf(false)
-    var proxiesEnabled by mutableStateOf(false)
+    var proxyEnabledState by mutableStateOf(false)
         private set
 
     val media = MediaCache(engine, scope)
@@ -247,6 +250,7 @@ class EditorController(
 
     private fun scheduleSave() {
         saveJob?.cancel()
+        if (!host.autoSaveDrafts()) return
         saveJob = scope.launch {
             delay(400)
             save()
@@ -625,7 +629,7 @@ class EditorController(
     fun setProxiesEnabled(enabled: Boolean) {
         scope.launch {
             runCatching { engine.command { setProxiesEnabled(enabled) } }
-                .onSuccess { proxiesEnabled = it }
+                .onSuccess { proxyEnabledState = it }
                 .onFailure { host.tell(it.userMessage) }
         }
     }
@@ -701,6 +705,19 @@ class EditorController(
     fun move(clip: ULong, lane: Int, start: Long) = edit { moveClip(clip, lane, start) }
 
     fun setAspect(num: Int, den: Int) = edit { setAspect(num.toUInt(), den.toUInt()) }
+
+    fun setFraming(mode: String) {
+        val c = selectedClip ?: return
+        scope.launch {
+            val current = placementOf(c.id) ?: return@launch
+            val scale = when (mode) {
+                "Fill" -> current.scale * 1.25
+                "Crop" -> current.scale * 1.15
+                else -> 1.0
+            }
+            setPlacement(c.id, com.rorn.editorpro.core.Placement(current.x, current.y, current.width, current.height, scale, current.rotation), false)
+        }
+    }
 
     // ---- text ----
 
