@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -52,7 +53,6 @@ fun EditorToolbar(ed: EditorController, modifier: Modifier = Modifier) {
     val caption = ed.selectedCaptionInfo
     val (back, tools) = when {
         ed.batchMode -> Pair<(() -> Unit)?, List<Tool>>({ ed.toggleBatchMode() }, batchTools(ed))
-        ed.submenu == Submenu.AddAudio -> Pair({ ed.submenu = Submenu.None }, addAudioTools(ed))
         ed.submenu == Submenu.Files -> Pair({ ed.submenu = Submenu.None }, filesTools(ed))
         clip != null && ed.submenu == Submenu.Retime -> Pair({ ed.submenu = Submenu.None }, retimeTools(ed, clip))
         clip != null && ed.submenu == Submenu.ClipAudio -> Pair({ ed.submenu = Submenu.None }, clipAudioTools(ed, clip))
@@ -71,14 +71,27 @@ private fun ToolRow(tools: List<Tool>, back: (() -> Unit)?, deep: Boolean, modif
         val start = if (back != null) 43.5.dp else 0.dp
         val end = if (back != null) 15.dp else 0.dp
         val fits = FcSize.ToolTile * tools.size <= maxWidth - start - end
-        Row(
+        val scrollState = rememberScrollState()
+        Box(
             Modifier
                 .fillMaxWidth()
-                .then(if (fits) Modifier else Modifier.horizontalScroll(rememberScrollState()))
+                .clipToBounds()
                 .padding(start = start, end = end),
-            horizontalArrangement = if (fits) Arrangement.Center else Arrangement.Start,
         ) {
-            for (t in tools) ToolTile(t.glyph, t.label, t.onClick, enabled = t.enabled, active = t.active, tag = t.tag)
+            if (fits) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                    for (t in tools) ToolTile(t.glyph, t.label, t.onClick, enabled = t.enabled, active = t.active, tag = t.tag)
+                }
+            } else {
+                Row(
+                    Modifier.horizontalScroll(scrollState),
+                    horizontalArrangement = Arrangement.Start,
+                ) {
+                    Spacer(Modifier.width(8.dp))
+                    for (t in tools) ToolTile(t.glyph, t.label, t.onClick, enabled = t.enabled, active = t.active, tag = t.tag)
+                    Spacer(Modifier.width(8.dp))
+                }
+            }
         }
         if (back != null) {
             Box(
@@ -117,7 +130,7 @@ private fun batchTools(ed: EditorController) = listOf(
 )
 
 private fun addTools(ed: EditorController) = listOf(
-    Tool("editor_tool_audio", "Audio", LucideIcons.Music.glyph()) { ed.submenu = Submenu.AddAudio },
+    Tool("editor_tool_audio", "Audio", LucideIcons.Music.glyph()) { ed.openAudioPicker() },
     Tool("editor_tool_text", "Text", LucideIcons.Type.glyph()) { ed.panel = Panel.TextInput(null) },
     Tool("editor_tool_captions", "Captions", LucideIcons.Captions.glyph(), enabled = ed.duration > 0) { ed.panel = Panel.Captions },
     Tool("editor_tool_files", "Files", LucideIcons.File.glyph()) { ed.submenu = Submenu.Files },
@@ -126,16 +139,9 @@ private fun addTools(ed: EditorController) = listOf(
     Tool("editor_tool_select_multiple", "Select multiple", LucideIcons.CopyCheck.glyph()) { ed.toggleBatchMode() },
 )
 
-private fun addAudioTools(ed: EditorController) = listOf(
-    Tool("editor_tool_gallery_audio", "Gallery audio", LucideIcons.Music.glyph()) { ed.openAudioPicker() },
-    Tool("editor_tool_voiceover", "Voiceover", LucideIcons.Mic.glyph()) { ed.submenu = Submenu.None; ed.panel = Panel.Voiceover },
-    Tool("editor_tool_text_to_speech", "Text to speech", LucideIcons.Speech.glyph()) { ed.submenu = Submenu.None; ed.panel = Panel.Speech(null) },
-    Tool("editor_tool_extract_audio_file", "Extract audio", LucideIcons.AudioLines.glyph()) { ed.extractAudioFromFile() },
-)
-
 private fun filesTools(ed: EditorController) = listOf(
     Tool("editor_tool_files_visual", "Images and videos", LucideIcons.Images.glyph()) { ed.addMedia(PickKind.FilesVisual) },
-    Tool("editor_tool_files_audio", "Audio", LucideIcons.Music.glyph()) { ed.addMedia(PickKind.FilesAudio) },
+    Tool("editor_tool_files_audio", "Audio files", LucideIcons.Music.glyph()) { ed.addMedia(PickKind.FilesAudio) },
 )
 
 /** Whether the playhead is far enough inside [c] to split it (two frames from each end). */
