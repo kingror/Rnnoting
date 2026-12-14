@@ -28,4 +28,27 @@
     <string name="missing_export">Файл отсутствует или перемещён</string>
     <string name="delete_export">Удалить экспорт?</string>
     <string name="share">Поделиться</string>
+    <string name="editor_settings_title">Настройки редактора</string>
+    <string name="decoder_mode_title">Видеодекодер</string>
+    <string name="decoder_mode_v264">Только v264 (H.264)</string>
+    <string name="decoder_mode_hybrid">Гибридный (v264-v265)</string>
+    <string name="decoder_mode_v265">Только v265 (HEVC)</string>
+    <string name="decoder_mode_warning">Декодирование HEVC включено. Доступность зависит от устройства.</string>
+    <string name="decoder_warning_title">Включить декодирование HEVC?</string>
+    <string name="decoder_warning_body">HEVC может сильнее нагружать CPU/GPU, расходовать заряд и нагревать устройство. Воспроизведение и экспорт могут замедлиться. Поддержка кодека зависит от телефона. В гибридном режиме доступен H.264; отмена сохраняет текущую настройку.</string>
+    <string name="decoder_warning_enable">Включить декодер</string>
+    <string name="decoder_codec_unsupported">Выбранный декодер не поддерживает этот клип. Измените декодер в настройках редактора.</string>
+    <string name="cancel">Отмена</string>
+    <string name="clean_slate_title">Просмотр без эффектов</string>
+    <string name="onion_skin_title">Призрак на стыке / калька</string>
+    <string name="safe_zone_title">Направляющие безопасных зон</string>
+    <string name="safe_zone_preset">Формат холста</string>
+    <string name="safe_zone_auto">Авто</string>
+    <string name="safe_zone_portrait">Портрет 9:16</string>
+    <string name="safe_zone_landscape">Альбомный 16:9</string>
+    <string name="safe_zone_square">Квадрат 1:1</string>
+    <string name="audio_drop_markers_title">Маркеры аудиопиков</string>
+    <string name="audio_drop_markers_suggest">Анализировать выбранный клип</string>
+    <string name="audio_drop_markers_apply">Добавить маркеры: %1$d</string>
+    <string name="audio_drop_markers_hint">Найдите выраженные пики рядом с монтажными стыками и добавьте их одним отменяемым действием.</string>
 </resources>

@@ -4,15 +4,17 @@
 //! when the timeline's revision changes.
 
 use std::sync::Arc;
+use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use rorn_engine::Session;
 use rorn_engine::media_pool::MediaPool;
 use rorn_engine::previews::PreviewStore;
-use rorn_project::{ItemId, Project};
+use rorn_project::{ItemId, ItemKind, MediaRef, Project};
 use rorn_render::{RenderOptions, SourceProvider};
 use rorn_time::{FrameRate, Tick};
 
+use crate::editor::{DecoderMode, decoder_mode_supports_codec};
 use crate::{Frame, MobileError};
 
 /// The largest side a picture may be asked for: a 4K frame's long side.
@@ -48,6 +50,7 @@ impl CancelToken {
 #[derive(uniffi::Object)]
 pub struct Renderer {
     project: Arc<Project>,
+    clean_slate_project: OnceLock<Arc<Project>>,
     seq: ItemId,
     media: Arc<MediaPool>,
     services: Arc<dyn rorn_engine::Services>,
@@ -57,14 +60,41 @@ pub struct Renderer {
     height: u32,
     rate: FrameRate,
     sample_rate: u32,
+    decoder_mode: DecoderMode,
+}
+
+struct DecoderModeProvider {
+    provider: rorn_engine::media_pool::PoolProvider,
+    project: Arc<Project>,
+    decoder_mode: DecoderMode,
+}
+
+impl SourceProvider for DecoderModeProvider {
+    fn source(&self, item: ItemId) -> Option<rorn_media::SharedSource> {
+        let project_item = self.project.item(item)?;
+        if let ItemKind::Media(media) = &project_item.kind {
+            if matches!(&media.media, MediaRef::File { .. })
+                && media.info.kind == rorn_media::MediaKind::Movie
+                && media.info.video.as_ref().is_some_and(|video| !decoder_mode_supports_codec(self.decoder_mode, &video.codec))
+            {
+                return None;
+            }
+        }
+        self.provider.source(item)
+    }
 }
 
 impl Renderer {
     pub(crate) fn of(s: &Session) -> Result<Self, MobileError> {
+        Self::of_with_mode(s, DecoderMode::V264)
+    }
+
+    pub(crate) fn of_with_mode(s: &Session, decoder_mode: DecoderMode) -> Result<Self, MobileError> {
         let seq = s.state.active_sequence.ok_or(MobileError::NoSequence)?;
         let q = s.active_sequence().ok_or(MobileError::NoSequence)?;
         Ok(Self {
             project: s.project.clone(),
+            clean_slate_project: OnceLock::new(),
             seq,
             media: s.media.clone(),
             services: s.services.clone(),
@@ -74,11 +104,59 @@ impl Renderer {
             height: q.settings.height,
             rate: s.sequence_rate(),
             sample_rate: q.settings.sample_rate.max(8000),
+            decoder_mode,
         })
     }
 
-    fn provider(&self) -> rorn_engine::media_pool::PoolProvider {
-        self.media.provider(self.project.clone(), self.services.clone())
+    fn provider_for(&self, project: Arc<Project>) -> DecoderModeProvider {
+        DecoderModeProvider { provider: self.media.provider(project.clone(), self.services.clone()), project, decoder_mode: self.decoder_mode }
+    }
+
+    fn provider(&self) -> DecoderModeProvider {
+        self.provider_for(self.project.clone())
+    }
+
+    fn clean_slate_project(&self) -> &Arc<Project> {
+        self.clean_slate_project.get_or_init(|| {
+            let mut project = (*self.project).clone();
+            for item in project.items.values_mut() {
+                if let rorn_project::ItemKind::Sequence(sequence) = &mut item.kind {
+                    for track in Arc::make_mut(sequence).video_tracks.iter_mut().skip(1) {
+                        track.enabled = false;
+                    }
+                }
+            }
+            Arc::new(project)
+        })
+    }
+
+    fn render_frame(
+        &self,
+        time: i64,
+        max_side: u32,
+        draft: bool,
+        cancel: Option<Arc<CancelToken>>,
+        clean_slate: bool,
+    ) -> Result<Frame, MobileError> {
+        let t = self.rate.snap(Tick(time.max(0)));
+        let scale = scale_for(self.width.max(self.height), max_side);
+        let project = if clean_slate { self.clean_slate_project().clone() } else { self.project.clone() };
+        let provider = self.provider_for(project.clone());
+        let img = guarded(&cancel, || {
+            rorn_media::cancel::with_draft(draft, || {
+                rorn_render::render_sequence(
+                    &project,
+                    self.seq,
+                    t,
+                    RenderOptions { scale, effects: !clean_slate, captions: !clean_slate, ..Default::default() },
+                    &provider,
+                )
+            })
+        });
+        if cancel.as_ref().is_some_and(|c| c.is_cancelled()) {
+            return Err(MobileError::Render("cancelled".into()));
+        }
+        Ok(frame_of(&img, t.0))
     }
 }
 
@@ -87,7 +165,7 @@ impl Renderer {
         let project = Arc::new(project);
         let t = self.rate.snap(Tick(time.max(0)));
         let scale = scale_for(self.width.max(self.height), max_side);
-        let provider = self.media.provider(project.clone(), self.services.clone());
+        let provider = self.provider_for(project.clone());
         let img = rorn_media::cancel::with_background(true, || {
             rorn_render::render_sequence(&project, self.seq, t, RenderOptions { scale, ..Default::default() }, &provider)
         });
@@ -147,18 +225,13 @@ impl Renderer {
     /// The program at `time` (ticks, snapped to a frame) with its long side at most `max_side`.
     /// `draft` decodes faster at a little less quality (for playback and scrubbing).
     pub fn frame(&self, time: i64, max_side: u32, draft: bool, cancel: Option<Arc<CancelToken>>) -> Result<Frame, MobileError> {
-        let t = self.rate.snap(Tick(time.max(0)));
-        let scale = scale_for(self.width.max(self.height), max_side);
-        let provider = self.provider();
-        let img = guarded(&cancel, || {
-            rorn_media::cancel::with_draft(draft, || {
-                rorn_render::render_sequence(&self.project, self.seq, t, RenderOptions { scale, captions: true, ..Default::default() }, &provider)
-            })
-        });
-        if cancel.as_ref().is_some_and(|c| c.is_cancelled()) {
-            return Err(MobileError::Render("cancelled".into()));
-        }
-        Ok(frame_of(&img, t.0))
+        self.render_frame(time, max_side, draft, cancel, false)
+    }
+
+    /// Preview the unstyled base timeline: primary video/audio remain, overlay tracks,
+    /// captions and standard clip effects are bypassed. Audio mixing is unchanged.
+    pub fn frame_clean_slate(&self, time: i64, max_side: u32, draft: bool, cancel: Option<Arc<CancelToken>>) -> Result<Frame, MobileError> {
+        self.render_frame(time, max_side, draft, cancel, true)
     }
 
     /// A still of project item `item` at media time `time`, long side at most `max_side` (for
@@ -182,7 +255,7 @@ impl Renderer {
     /// Reading on from where the last call ended keeps effects continuous.
     pub fn mix(&self, start: i64, frames: u32) -> Vec<u8> {
         let frames = frames.min(MAX_MIX_FRAMES) as usize;
-        let provider = self.provider();
+        let provider = self.media.provider(self.project.clone(), self.services.clone());
         let buf = self.previews.mix(&self.project, self.seq, start.max(0), frames, &provider);
         let left = buf.channels.first();
         let right = buf.channels.get(1).or(left);
@@ -284,7 +357,8 @@ impl Renderer {
     /// peak values from 0 to 1 (for drawing waveforms). Empty when it has no sound.
     pub fn peaks(&self, item: u64, from: i64, to: i64, buckets: u32) -> Vec<f32> {
         let buckets = buckets.clamp(1, MAX_PEAKS) as usize;
-        let Some(src) = self.provider().source(ItemId(item)) else { return Vec::new() };
+        let provider = self.media.provider(self.project.clone(), self.services.clone());
+        let Some(src) = provider.source(ItemId(item)) else { return Vec::new() };
         let Some(info) = src.info().audio().cloned() else { return Vec::new() };
         let rate = info.sample_rate.clamp(8000, 192_000);
         let (from, to) = (Tick(from.max(0)), Tick(to.max(from.max(0))));

@@ -17,15 +17,21 @@ import com.rorn.editorpro.core.CaptionStatus
 import com.rorn.editorpro.core.BatchAction
 import com.rorn.editorpro.core.ClipInfo
 import com.rorn.editorpro.core.ClipKind
+import com.rorn.editorpro.core.DecoderMode
+import com.rorn.editorpro.core.EditorSettings
 import com.rorn.editorpro.core.LaneKind
 import com.rorn.editorpro.core.MobileSession
 import com.rorn.editorpro.core.Renderer
+import com.rorn.editorpro.core.SafeZonePreset
 import com.rorn.editorpro.core.SessionStatus
 import com.rorn.editorpro.core.SpeechAudio
 import com.rorn.editorpro.core.SpeechSettings
 import com.rorn.editorpro.core.TextStyle
 import com.rorn.editorpro.core.TimelineInfo
 import com.rorn.editorpro.core.TransitionInfo
+import com.rorn.editorpro.core.ghostFramePair
+import com.rorn.editorpro.core.suggestAudioPeakMarkers
+import com.rorn.editorpro.core.decoderModeSupportsCodec
 import com.rorn.editorpro.engine.Engine
 import com.rorn.editorpro.engine.ProjectEntry
 import com.rorn.editorpro.engine.Projects
@@ -78,6 +84,7 @@ sealed interface Panel {
     data object ScopeOverlay : Panel
     data object Proxy : Panel
     data object AudioDucking : Panel
+    data object EditorSettings : Panel
 }
 
 /** The tool bar's submenus. */
@@ -93,6 +100,8 @@ interface EditorHost {
     fun export()
     /** Ask for the microphone; [onGranted] runs once it may be used. */
     fun requestMicrophone(onGranted: () -> Unit)
+    fun editorSettings(): EditorSettings
+    fun saveEditorSettings(settings: EditorSettings)
 }
 
 enum class PickKind { PhotosAndVideos, FilesVisual, FilesAudio, ReplaceVisual, ExtractAudioVideo, LutFile }
@@ -146,9 +155,16 @@ class EditorController(
     var batchMode by mutableStateOf(false)
     var proxyEnabledState by mutableStateOf(false)
         private set
+    var settings by mutableStateOf(host.editorSettings())
+        private set
+    var ghostPicture by mutableStateOf<ImageBitmap?>(null)
+        private set
+    var suggestedAudioMarkers by mutableStateOf<List<Long>>(emptyList())
+        private set
 
     val media = MediaCache(engine, scope)
     private var renderer: Renderer? = null
+    private var lastGhostFrameTime: Long? = null
     private val player = Player()
     private var playJob: Job? = null
     private var saveJob: Job? = null
@@ -182,6 +198,11 @@ class EditorController(
             val id = timeline?.selected ?: return null
             return timeline?.lanes?.firstNotNullOfOrNull { l -> l.clips.firstOrNull { it.id == id } }
         }
+
+    val selectedCodecUnsupported: Boolean
+        get() = selectedClip?.takeIf { it.kind == ClipKind.VIDEO }?.let {
+            !decoderModeSupportsCodec(settings.decoderMode, it.videoCodec)
+        } ?: false
 
     /** The selected caption (picked here, not in the engine: captions aren't clips). */
     var selectedCaption by mutableStateOf<ULong?>(null)
@@ -229,9 +250,73 @@ class EditorController(
     }
 
     private suspend fun newRenderer() {
-        val r = runCatching { engine.command { renderer() } }.getOrNull() ?: return
+        val r = runCatching { engine.command { rendererWithMode(settings.decoderMode) } }
+            .getOrElse {
+                host.tell(it.userMessage())
+                return
+            }
         renderer = r
+        lastGhostFrameTime = null
         media.renderer = r
+    }
+
+    fun updateSettings(updated: EditorSettings) {
+        val decoderChanged = settings.decoderMode != updated.decoderMode
+        settings = updated
+        host.saveEditorSettings(updated)
+        lastGhostFrameTime = null
+        scope.launch {
+            if (decoderChanged) newRenderer()
+            requestFrame(playhead, draft = false)
+        }
+    }
+
+    fun toggleCleanSlate() = updateSettings(settings.copy(cleanSlate = !settings.cleanSlate))
+
+    fun setDecoderMode(mode: DecoderMode) = updateSettings(settings.copy(decoderMode = mode))
+
+    fun setOnionSkin(enabled: Boolean) = updateSettings(settings.copy(onionSkin = enabled))
+
+    fun setSafeZones(enabled: Boolean) = updateSettings(settings.copy(safeZones = enabled))
+
+    fun setSafeZonePreset(preset: SafeZonePreset) = updateSettings(settings.copy(safeZonePreset = preset))
+
+    fun suggestAudioDropMarkers() {
+        val clip = selectedClip ?: return
+        if (!clip.hasAudio || clip.mediaDuration <= 0L || clip.duration <= 0L) return
+        val r = renderer ?: return
+        scope.launch {
+            try {
+                val sourceStart = clip.sourceIn.coerceIn(0L, clip.mediaDuration)
+                val sourceSpan = if (clip.speedRampSourceDuration > 0L) {
+                    clip.speedRampSourceDuration
+                } else {
+                    (clip.duration.toDouble() * clip.speed.coerceIn(0.1, 10.0)).toLong().coerceAtLeast(1L)
+                }
+                val sourceEnd = sourceStart + sourceSpan.coerceAtMost(clip.mediaDuration - sourceStart)
+                if (sourceEnd <= sourceStart) {
+                    host.tell("This clip has no readable audio range.")
+                    return@launch
+                }
+                val peaks = withContext(engine.thumbnails) {
+                    r.peaks(clip.item, sourceStart, sourceEnd, 4_000u)
+                }
+                val offsets = engine.command {
+                    suggestAudioPeakMarkers(peaks.toList(), clip.duration, TimelineMath.tickOfFrame(12, rateNum, rateDen).coerceAtLeast(1L), 0.72f)
+                }
+                suggestedAudioMarkers = offsets.map { offset -> (clip.start + offset).coerceAtMost(duration) }.distinct().sorted()
+                if (suggestedAudioMarkers.isEmpty()) host.tell("No prominent audio peaks were found.")
+            } catch (e: Exception) {
+                host.tell(e.userMessage)
+            }
+        }
+    }
+
+    fun applySuggestedAudioMarkers() {
+        val markers = suggestedAudioMarkers
+        if (markers.isEmpty()) return
+        edit { addMarkers(markers, "Audio drop") }
+        suggestedAudioMarkers = emptyList()
     }
 
     /** Re-read the timeline after an edit; a new revision gets a new renderer and a save. */
@@ -455,16 +540,48 @@ class EditorController(
         frameRequests.filterNotNull().collect { req ->
             val r = renderer ?: return@collect
             val side = if (req.draft && playing) (previewSide * 3 / 4).coerceAtLeast(160) else previewSide
-            val frame = withContext(engine.preview) { runCatching { r.frame(req.time, side.toUInt(), req.draft, null) }.getOrNull() } ?: return@collect
+            val frame = withContext(engine.preview) {
+                runCatching {
+                    if (settings.cleanSlate) r.frameCleanSlate(req.time, side.toUInt(), req.draft, null) else r.frame(req.time, side.toUInt(), req.draft, null)
+                }.getOrNull()
+            } ?: return@collect
             val bmp = frame.intoBitmap(bitmaps[nextBitmap]) ?: return@collect
             bitmaps[nextBitmap] = bmp
             nextBitmap = 1 - nextBitmap
             picture = bmp.asImageBitmap()
+            renderGhostFrame(r, req.time)
             // a draft that is still the newest wish is redrawn properly once things settle
             if (req.draft && !playing && frameRequests.value?.seq == req.seq) {
                 delay(120)
                 if (frameRequests.value?.seq == req.seq && !playing) requestFrame(req.time, draft = false)
             }
+        }
+
+        private suspend fun renderGhostFrame(r: Renderer, time: Long) {
+            if (!settings.onionSkin || settings.cleanSlate) {
+                ghostPicture = null
+                lastGhostFrameTime = null
+                return
+            }
+            val cuts = mainClips.flatMap { listOf(it.start, it.start + it.duration) }
+            val cut = cuts.minByOrNull { cutTime -> kotlin.math.abs(cutTime - time) }
+            val tolerance = (frameTicks * 2L).coerceAtLeast(1L)
+            if (cut == null || kotlin.math.abs(cut - time) > tolerance) {
+                ghostPicture = null
+                lastGhostFrameTime = null
+                return
+            }
+            val pair = runCatching { ghostFramePair(cut, frameTicks, duration) }.getOrNull() ?: return
+            val sample = if (time < cut) pair.afterTime else pair.beforeTime
+            if (sample == null || sample == lastGhostFrameTime) return
+            val side = previewSide.coerceIn(160, 1280).toUInt()
+            val frame = withContext(engine.preview) {
+                runCatching {
+                    r.frame(sample, side, true, null)
+                }.getOrNull()
+            } ?: return
+            lastGhostFrameTime = sample
+            ghostPicture = frame.intoBitmap(null)?.asImageBitmap()
         }
     }
 

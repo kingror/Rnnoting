@@ -71,6 +71,8 @@ pub struct ClipInfo {
     /// The picture's size, 0 when it has none.
     pub media_width: u32,
     pub media_height: u32,
+    /// Source video codec identifier (empty for audio-only items and graphics).
+    pub video_codec: String,
     /// It plays sound (a video with an audio stream, or an audio clip).
     pub has_audio: bool,
     /// The imported source itself contains an audio stream, even if the timeline audio is stripped.
@@ -254,6 +256,18 @@ pub struct CaptionInfo {
     pub text: String,
 }
 
+/// A point or range marker on the sequence timeline.
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct MarkerInfo {
+    pub id: u64,
+    pub start: i64,
+    pub duration: i64,
+    pub name: String,
+    pub comment: String,
+    pub kind: String,
+    pub color: String,
+}
+
 /// The whole timeline.
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct TimelineInfo {
@@ -269,6 +283,8 @@ pub struct TimelineInfo {
     pub lanes: Vec<LaneInfo>,
     /// Video-track transitions.
     pub transitions: Vec<TransitionInfo>,
+    /// Sequence markers in timeline order.
+    pub markers: Vec<MarkerInfo>,
     /// The selected clip (a video clip rather than its hidden audio), if any.
     pub selected: Option<u64>,
     /// The selected transition, if any.
@@ -508,7 +524,7 @@ fn clip_info(s: &Session, seq: &Sequence, f: &Found<'_>) -> ClipInfo {
     let c = f.clip;
     let pi = s.project.item(c.item);
     let mut kind = if f.kind == TrackKind::Audio { ClipKind::Audio } else { ClipKind::Video };
-    let (mut path, mut media_duration, mut w, mut h, mut media_audio) = (String::new(), 0, 0, 0, false);
+    let (mut path, mut media_duration, mut w, mut h, mut media_audio, mut video_codec) = (String::new(), 0, 0, 0, false, String::new());
     match pi.map(|p| &p.kind) {
         Some(ItemKind::Media(m)) => {
             if let MediaRef::File { path: p } = &m.media {
@@ -528,6 +544,9 @@ fn clip_info(s: &Session, seq: &Sequence, f: &Found<'_>) -> ClipInfo {
             }
             if let Some(v) = &m.info.video {
                 (w, h) = (v.width, v.height);
+                if m.info.kind == rorn_media::MediaKind::Movie {
+                    video_codec.clone_from(&v.codec);
+                }
             }
             media_audio = m.info.has_audio();
             if m.offline || file_missing(&path) {
@@ -580,6 +599,7 @@ fn clip_info(s: &Session, seq: &Sequence, f: &Found<'_>) -> ClipInfo {
         path,
         media_width: w,
         media_height: h,
+        video_codec,
         has_audio,
         source_has_audio: media_audio,
         audio_stripped: f.kind == TrackKind::Video && media_audio && sound.is_none(),
@@ -664,6 +684,20 @@ pub(crate) fn timeline(s: &Session) -> Result<TimelineInfo, MobileError> {
             })
         })
         .collect();
+    let mut markers: Vec<_> = seq
+        .markers
+        .iter()
+        .map(|marker| MarkerInfo {
+            id: marker.id.0,
+            start: marker.start.0,
+            duration: marker.duration.0,
+            name: marker.name.clone(),
+            comment: marker.comment.clone(),
+            kind: format!("{:?}", marker.kind),
+            color: marker.color.name().to_owned(),
+        })
+        .collect();
+    markers.sort_by_key(|marker| (marker.start, marker.id));
     let selected = s.state.selection.first().map(|&c| shown_clip(seq, c).0);
     Ok(TimelineInfo {
         revision: s.revision,
@@ -675,6 +709,7 @@ pub(crate) fn timeline(s: &Session) -> Result<TimelineInfo, MobileError> {
         playhead: s.playhead().0,
         lanes,
         transitions,
+        markers,
         selected,
         selected_transition: s.state.transition_selection.first().map(|t| t.0),
         captions: seq

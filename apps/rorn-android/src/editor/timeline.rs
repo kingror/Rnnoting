@@ -5,6 +5,27 @@ use serde::Serialize;
 use super::{EditorModelError, EditorResult};
 
 const MICROS_PER_SECOND: i128 = 1_000_000;
+pub const MAX_PEAK_SAMPLES: usize = 200_000;
+pub const MAX_SUGGESTED_PEAK_MARKERS: usize = 4_096;
+
+/// Frame times on both sides of a cut for an onion-skin preview.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, uniffi::Record)]
+pub struct GhostFramePair {
+    pub before_time: Option<i64>,
+    pub after_time: Option<i64>,
+}
+
+impl GhostFramePair {
+    pub fn at_cut(cut_time: i64, frame_ticks: i64, timeline_duration: i64) -> EditorResult<Self> {
+        if timeline_duration < 0 || cut_time < 0 || cut_time > timeline_duration || frame_ticks <= 0 {
+            return Err(EditorModelError::Invalid("ghost frame cut"));
+        }
+        Ok(Self {
+            before_time: cut_time.checked_sub(frame_ticks).filter(|time| *time >= 0),
+            after_time: (cut_time < timeline_duration).then_some(cut_time),
+        })
+    }
+}
 
 /// A positive half-open timeline interval, stored in the project's exact tick timebase.
 ///
@@ -128,6 +149,59 @@ pub fn clamp_microseconds(time_us: i64, duration_us: i64) -> EditorResult<i64> {
     Ok(time_us.clamp(0, duration_us))
 }
 
+/// Return bounded, normalized local peak times (in timeline ticks) for audio-cut suggestions.
+pub fn suggest_peak_markers(peaks: &[f32], duration_ticks: i64, minimum_spacing_ticks: i64, threshold: f32) -> EditorResult<Vec<i64>> {
+    if duration_ticks <= 0 || duration_ticks > ProjectView::MAX_PLAYHEAD.0 || minimum_spacing_ticks <= 0 {
+        return Err(EditorModelError::OutOfBounds("peak marker timing"));
+    }
+    if !threshold.is_finite() {
+        return Err(EditorModelError::NonFinite("peak marker threshold"));
+    }
+    if !(0.0..=1.0).contains(&threshold) {
+        return Err(EditorModelError::OutOfBounds("peak marker threshold"));
+    }
+    if peaks.len() > MAX_PEAK_SAMPLES {
+        return Err(EditorModelError::OutOfBounds("peak sample count"));
+    }
+    if peaks.iter().any(|peak| !peak.is_finite()) {
+        return Err(EditorModelError::NonFinite("audio peak"));
+    }
+    if peaks.iter().any(|peak| !(0.0..=1.0).contains(peak)) {
+        return Err(EditorModelError::OutOfBounds("audio peak"));
+    }
+    if peaks.len() < 3 {
+        return Ok(Vec::new());
+    }
+
+    let mut markers = Vec::with_capacity(peaks.len().saturating_div(8).min(MAX_SUGGESTED_PEAK_MARKERS));
+    let mut strengths = Vec::with_capacity(markers.capacity());
+    let last_index = i128::try_from(peaks.len() - 1).map_err(|_| EditorModelError::Overflow)?;
+    for index in 1..peaks.len() - 1 {
+        let value = peaks[index];
+        if value < threshold || value < peaks[index - 1] || value < peaks[index + 1] || (value == peaks[index - 1] && value == peaks[index + 1]) {
+            continue;
+        }
+        let index = i128::try_from(index).map_err(|_| EditorModelError::Overflow)?;
+        let time = index.checked_mul(i128::from(duration_ticks)).ok_or(EditorModelError::Overflow)? / last_index;
+        let time = i64::try_from(time).map_err(|_| EditorModelError::Overflow)?;
+        if let Some(last) = markers.last().copied() {
+            if time.saturating_sub(last) < minimum_spacing_ticks {
+                if strengths.last().is_some_and(|strength| value > *strength) {
+                    *markers.last_mut().ok_or(EditorModelError::Overflow)? = time;
+                    *strengths.last_mut().ok_or(EditorModelError::Overflow)? = value;
+                }
+                continue;
+            }
+        }
+        if markers.len() == MAX_SUGGESTED_PEAK_MARKERS {
+            break;
+        }
+        markers.push(time);
+        strengths.push(value);
+    }
+    Ok(markers)
+}
+
 #[cfg(test)]
 #[allow(clippy::expect_used)]
 mod tests {
@@ -172,5 +246,20 @@ mod tests {
         assert_eq!(interval.start_microseconds(), 1_000_000);
         assert_eq!(interval.duration_microseconds(), 1_000_000);
         assert!(TimelineWindow::from_frames(60, 30, FrameRate::FPS_30).is_err());
+    }
+
+    #[test]
+    fn ghost_frames_and_peak_markers_are_bounded_and_frame_independent() {
+        let pair = GhostFramePair::at_cut(100, 10, 200).expect("interior cut");
+        assert_eq!((pair.before_time, pair.after_time), (Some(90), Some(100)));
+        assert_eq!(GhostFramePair::at_cut(0, 10, 200).expect("start cut").before_time, None);
+        assert_eq!(GhostFramePair::at_cut(200, 10, 200).expect("end cut").after_time, None);
+        assert!(GhostFramePair::at_cut(i64::MAX, 1, i64::MAX - 1).is_err());
+
+        let peaks = [0.1, 0.2, 0.9, 0.3, 0.1, 0.8, 0.2];
+        assert_eq!(suggest_peak_markers(&peaks, 600, 150, 0.7).expect("suggestions"), [200, 500]);
+        assert!(suggest_peak_markers(&[0.0, f32::NAN, 1.0], 600, 10, 0.5).is_err());
+        assert!(suggest_peak_markers(&peaks, 0, 10, 0.5).is_err());
+        assert!(suggest_peak_markers(&peaks, 600, 10, f32::INFINITY).is_err());
     }
 }

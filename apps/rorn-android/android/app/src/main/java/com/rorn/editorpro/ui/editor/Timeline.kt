@@ -502,6 +502,16 @@ private fun DrawScope.drawTimeline(g: Geometry, ed: EditorController, measurer: 
                 }
             }
         }
+        for (marker in g.t.markers) {
+            val x = g.x(marker.start)
+            if (x !in -2f * dp..size.width + 2f * dp) continue
+            drawRect(Color(0xFFFFC857), Offset(x - dp, g.rulerH), Size(2f * dp, size.height - g.rulerH))
+        }
+        for (time in ed.suggestedAudioMarkers) {
+            val x = g.x(time)
+            if (x !in -2f * dp..size.width + 2f * dp) continue
+            drawRect(Fc.Accent.copy(alpha = 0.9f), Offset(x - dp, g.rulerH), Size(2f * dp, size.height - g.rulerH))
+        }
         // the moving clip's ghost
         if (move != null) {
             for ((i, lane) in g.t.lanes.withIndex()) {

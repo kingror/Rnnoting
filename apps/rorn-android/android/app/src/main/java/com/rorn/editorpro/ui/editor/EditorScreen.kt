@@ -72,12 +72,14 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rorn.editorpro.core.ClipKind
+import com.rorn.editorpro.R
 import com.rorn.editorpro.core.Placement
 import com.rorn.editorpro.ui.Fc
 import com.rorn.editorpro.ui.FcIconButton
@@ -256,6 +258,18 @@ private fun TopBar(ed: EditorController, sideBySide: Boolean) {
         ) {
             Text("Export", style = FcType.Button, color = Color.Black)
         }
+        FcIconButton(
+            LucideIcons.Layers.glyph(),
+            stringResource(R.string.clean_slate_title),
+            { ed.toggleCleanSlate() },
+            modifier = Modifier.testTag("editor_clean_slate_button"),
+        )
+        FcIconButton(
+            LucideIcons.Settings.glyph(),
+            stringResource(R.string.editor_settings_title),
+            { ed.panel = Panel.EditorSettings },
+            modifier = Modifier.testTag("editor_settings_button"),
+        )
     }
 }
 
@@ -358,6 +372,9 @@ private fun Preview(ed: EditorController, modifier: Modifier) {
                 .semantics { contentDescription = "Preview" },
         ) {
             ed.picture?.let { Image(it, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
+            ed.ghostPicture?.let { ghost ->
+                Image(ghost, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit, alpha = 0.24f)
+            }
             if (ed.panel == Panel.ScopeOverlay) {
                 ScopeOverlay(ed, Modifier.fillMaxSize())
             }
@@ -381,6 +398,21 @@ private fun Preview(ed: EditorController, modifier: Modifier) {
                 )
             }
             val pl = placement
+            if (ed.settings.safeZones && t != null) {
+                SafeZoneOverlay(ed.settings.safeZonePreset, t.width, t.height, pl, Modifier.fillMaxSize().testTag("editor_safe_zone_overlay"))
+            }
+            if (ed.selectedCodecUnsupported) {
+                Text(
+                    stringResource(R.string.decoder_codec_unsupported),
+                    color = Color(0xFFFFC857),
+                    style = FcType.BodySmall,
+                    modifier = Modifier.align(Alignment.TopCenter)
+                        .padding(8.dp)
+                        .background(Color(0xDD17120A), RoundedCornerShape(8.dp))
+                        .padding(horizontal = 10.dp, vertical = 7.dp)
+                        .testTag("decoder_codec_unsupported"),
+                )
+            }
             if (movable && pl != null && t != null) {
                 Canvas(Modifier.fillMaxSize()) {
                     val k = size.width / t.width.toFloat()

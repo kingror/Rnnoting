@@ -103,11 +103,12 @@ fun EditorPanel(ed: EditorController, panel: Panel, modifier: Modifier = Modifie
         Panel.ColorGrading -> ColorGradingPanel(ed, close, modifier)
         Panel.Proxy -> ProxyPanel(ed, close, modifier)
         Panel.AudioDucking -> AudioDuckingPanel(ed, close, modifier)
+        Panel.EditorSettings -> EditorSettingsPanel(ed, close, modifier)
         Panel.ScopeOverlay -> {}
         is Panel.TextInput -> {}
     }
     // a panel whose clip went away closes
-    val standalone = panel is Panel.Transitions || panel == Panel.AspectRatio || panel == Panel.Voiceover || panel is Panel.TextInput || panel == Panel.Captions || panel is Panel.Speech || panel == Panel.AudioPicker || panel == Panel.LayerManager || panel == Panel.BlendMode || panel == Panel.Keyframes || panel == Panel.BezierEditor || panel == Panel.ChromaKey || panel == Panel.Masking || panel == Panel.ColorWheels || panel == Panel.ColorCurves || panel == Panel.LutBrowser || panel == Panel.ColorGrading || panel == Panel.Trim || panel == Panel.ScopeOverlay || panel == Panel.Proxy || panel == Panel.AudioDucking || panel == Panel.Watermark
+    val standalone = panel is Panel.Transitions || panel == Panel.AspectRatio || panel == Panel.Voiceover || panel is Panel.TextInput || panel == Panel.Captions || panel is Panel.Speech || panel == Panel.AudioPicker || panel == Panel.LayerManager || panel == Panel.BlendMode || panel == Panel.Keyframes || panel == Panel.BezierEditor || panel == Panel.ChromaKey || panel == Panel.Masking || panel == Panel.ColorWheels || panel == Panel.ColorCurves || panel == Panel.LutBrowser || panel == Panel.ColorGrading || panel == Panel.Trim || panel == Panel.ScopeOverlay || panel == Panel.Proxy || panel == Panel.AudioDucking || panel == Panel.Watermark || panel == Panel.EditorSettings
     if (clip == null && !standalone) {
         LaunchedEffect(Unit) { ed.panel = null }
     }
@@ -344,7 +345,9 @@ private fun LookPanel(ed: EditorController, c: ClipInfo, filters: Boolean, close
     val current = if (filters) c.filter else c.effect
     val default = if (filters) 100.0 else 50.0
     var amount by remember(c.id, current) { mutableDoubleStateOf(if (filters) c.filterAmount.takeIf { current.isNotEmpty() } ?: 100.0 else c.effectAmount.takeIf { current.isNotEmpty() } ?: 50.0) }
-    val renderer by produceState<com.rorn.editorpro.core.Renderer?>(null, ed.timeline?.revision) { value = runCatching { ed.engine.command { renderer() } }.getOrNull() }
+    val renderer by produceState<com.rorn.editorpro.core.Renderer?>(null, ed.timeline?.revision, ed.settings.decoderMode) {
+        value = runCatching { ed.engine.command { rendererWithMode(ed.settings.decoderMode) } }.getOrNull()
+    }
     val time = ed.playhead.coerceIn(c.start, c.start + c.duration - ed.frameTicks)
     fun apply(id: String, a: Double, merge: Boolean) = if (filters) ed.setFilter(id, a, merge) else ed.setEffect(id, a, merge)
     ToolPanel(
@@ -446,7 +449,9 @@ private fun TransitionPanel(ed: EditorController, panel: Panel.Transitions, clos
     }
     var seconds by remember(current?.id) { mutableDoubleStateOf(current?.let { it.duration.toDouble() / TPS } ?: 0.4) }
     val max by produceState(5.0, panel, t?.revision) { value = ed.maxTransition(panel.track, panel.from, panel.to).coerceAtLeast(0.1) }
-    val renderer by produceState<com.rorn.editorpro.core.Renderer?>(null, t?.revision) { value = runCatching { ed.engine.command { renderer() } }.getOrNull() }
+    val renderer by produceState<com.rorn.editorpro.core.Renderer?>(null, t?.revision, ed.settings.decoderMode) {
+        value = runCatching { ed.engine.command { rendererWithMode(ed.settings.decoderMode) } }.getOrNull()
+    }
     ToolPanel(
         title, close, modifier, tag = "transitions_panel_root",
         actions = {

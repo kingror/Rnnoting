@@ -5,7 +5,7 @@
 //! along with it, whole.
 
 use rorn_engine::{EngineError, Session};
-use rorn_project::{ClipId, EffectInstance, ItemId, ParamValue, TrackBlendMode, TrackId, TrackItem, TrackKind, Transition, TransitionId};
+use rorn_project::{ClipId, EffectInstance, ItemId, Label, Marker, MarkerId, MarkerKind, ParamValue, TrackBlendMode, TrackId, TrackItem, TrackKind, Transition, TransitionId};
 use rorn_time::{FrameRate, Tick};
 use serde_json::{Value, json};
 
@@ -26,6 +26,7 @@ pub(crate) const MAX_SPEED: f64 = 10.0;
 pub(crate) const MIN_TRANSITION: f64 = 0.1;
 pub(crate) const MAX_TRANSITION: f64 = 5.0;
 pub(crate) const DEFAULT_TRANSITION: f64 = 0.4;
+const MAX_ADDED_MARKERS: usize = 4_096;
 /// A clip can't be split closer to either end than this many frames.
 const SPLIT_MARGIN_FRAMES: i64 = 2;
 /// Motion Scale's upper bound (the parameter's range, in %).
@@ -742,6 +743,51 @@ pub(crate) fn set_fades(s: &mut Session, id: u64, fade_in: i64, fade_out: i64) -
     })?;
     settle(s);
     Ok(())
+}
+
+/// Add bounded sequence point markers in a single undo step.
+pub(crate) fn add_markers(s: &mut Session, times: Vec<i64>, name: &str) -> Result<Vec<u64>, MobileError> {
+    if times.len() > MAX_ADDED_MARKERS {
+        return Err(MobileError::Command("Too many markers were requested at once.".into()));
+    }
+    if name.trim().is_empty() || name.len() > 256 {
+        return Err(MobileError::Command("Marker names must contain 1–256 bytes.".into()));
+    }
+    if times.is_empty() {
+        return Ok(Vec::new());
+    }
+    let (_, sequence) = model::sequence(s)?;
+    let duration = sequence.duration().0;
+    let rate = s.sequence_rate();
+    let mut starts = Vec::with_capacity(times.len());
+    for time in times {
+        if time < 0 || time > duration {
+            return Err(MobileError::Command("A marker time is outside the sequence.".into()));
+        }
+        starts.push(rate.snap(Tick(time)).0.min(duration));
+    }
+    starts.sort_unstable();
+    starts.dedup();
+    let mut created = Vec::with_capacity(starts.len());
+    s.edit_sequence("Add Audio Drop Markers", |sequence, ctx, _| {
+        for start in starts {
+            let id = alloc(ctx);
+            sequence.markers.push(Marker {
+                id: MarkerId(id),
+                start: Tick(start),
+                duration: Tick::ZERO,
+                name: name.to_owned(),
+                comment: String::new(),
+                kind: MarkerKind::Comment,
+                color: Label::Caribbean,
+            });
+            created.push(id);
+        }
+        sequence.markers.sort_by_key(|marker| (marker.start, marker.id));
+        Ok(())
+    })?;
+    settle(s);
+    Ok(created)
 }
 
 /// Move a linked video-audio clip to its own audio lane while retaining the engine link ID.

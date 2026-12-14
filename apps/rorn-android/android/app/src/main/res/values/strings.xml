@@ -28,4 +28,27 @@
     <string name="missing_export">File missing or moved</string>
     <string name="delete_export">Delete export?</string>
     <string name="share">Share</string>
+    <string name="editor_settings_title">Editor settings</string>
+    <string name="decoder_mode_title">Video decoder preference</string>
+    <string name="decoder_mode_v264">v264 only (H.264)</string>
+    <string name="decoder_mode_hybrid">Hybrid (v264-v265)</string>
+    <string name="decoder_mode_v265">v265 only (HEVC)</string>
+    <string name="decoder_mode_warning">HEVC decoding is enabled. Availability depends on device support.</string>
+    <string name="decoder_warning_title">Enable HEVC decoding?</string>
+    <string name="decoder_warning_body">HEVC may increase CPU/GPU load, battery use and device heat, and can make playback or export slower. Codec support and compatibility vary by phone. Hybrid mode keeps H.264 available; cancel to keep your current decoder setting.</string>
+    <string name="decoder_warning_enable">Enable decoder</string>
+    <string name="decoder_codec_unsupported">This clip is not supported by the selected decoder. Change the decoder in Editor Settings.</string>
+    <string name="cancel">Cancel</string>
+    <string name="clean_slate_title">Clean slate bypass</string>
+    <string name="onion_skin_title">Cut ghost / onion skin</string>
+    <string name="safe_zone_title">Safe-zone clash guides</string>
+    <string name="safe_zone_preset">Canvas guide</string>
+    <string name="safe_zone_auto">Auto</string>
+    <string name="safe_zone_portrait">9:16 portrait</string>
+    <string name="safe_zone_landscape">16:9 landscape</string>
+    <string name="safe_zone_square">1:1 square</string>
+    <string name="audio_drop_markers_title">Audio drop markers</string>
+    <string name="audio_drop_markers_suggest">Analyze selected clip</string>
+    <string name="audio_drop_markers_apply">Add %1$d markers</string>
+    <string name="audio_drop_markers_hint">Suggest strong audio peaks near cuts, then add them as one undoable edit.</string>
 </resources>

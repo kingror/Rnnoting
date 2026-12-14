@@ -28,4 +28,27 @@
     <string name="missing_export">Plik nie istnieje lub został przeniesiony</string>
     <string name="delete_export">Usunąć eksport?</string>
     <string name="share">Udostępnij</string>
+    <string name="editor_settings_title">Ustawienia edytora</string>
+    <string name="decoder_mode_title">Dekoder wideo</string>
+    <string name="decoder_mode_v264">Tylko v264 (H.264)</string>
+    <string name="decoder_mode_hybrid">Hybrydowy (v264-v265)</string>
+    <string name="decoder_mode_v265">Tylko v265 (HEVC)</string>
+    <string name="decoder_mode_warning">Dekodowanie HEVC jest włączone. Dostępność zależy od urządzenia.</string>
+    <string name="decoder_warning_title">Włączyć dekodowanie HEVC?</string>
+    <string name="decoder_warning_body">HEVC może mocniej obciążać CPU/GPU, zużywać więcej baterii i nagrzewać telefon. Odtwarzanie lub eksport mogą być wolniejsze. Obsługa kodeków zależy od telefonu. Tryb hybrydowy zachowuje H.264; anuluj, aby pozostawić bieżące ustawienie.</string>
+    <string name="decoder_warning_enable">Włącz dekoder</string>
+    <string name="decoder_codec_unsupported">Ten klip nie jest obsługiwany przez wybrany dekoder. Zmień dekoder w ustawieniach edytora.</string>
+    <string name="cancel">Anuluj</string>
+    <string name="clean_slate_title">Podgląd bez efektów</string>
+    <string name="onion_skin_title">Duch cięcia / kalka</string>
+    <string name="safe_zone_title">Prowadnice bezpiecznych stref</string>
+    <string name="safe_zone_preset">Format płótna</string>
+    <string name="safe_zone_auto">Automatycznie</string>
+    <string name="safe_zone_portrait">Pionowy 9:16</string>
+    <string name="safe_zone_landscape">Poziomy 16:9</string>
+    <string name="safe_zone_square">Kwadrat 1:1</string>
+    <string name="audio_drop_markers_title">Znaczniki pików audio</string>
+    <string name="audio_drop_markers_suggest">Analizuj wybrany klip</string>
+    <string name="audio_drop_markers_apply">Dodaj %1$d znaczników</string>
+    <string name="audio_drop_markers_hint">Wykryj wyraźne piki przy cięciach i dodaj je jedną operacją z możliwością cofnięcia.</string>
 </resources>

@@ -479,6 +479,20 @@ fn stripping_a_video_without_an_audio_stream_is_rejected() {
 }
 
 #[test]
+fn audio_peak_markers_are_visible_bounded_and_undoable_as_one_edit() {
+    let (m, _, _) = two_clips();
+    let time = FrameRate::FPS_30.tick_of(15).0;
+    let ids = m.add_markers(vec![time, time, 2 * SEC], "Audio drop".into()).unwrap();
+    assert_eq!(ids.len(), 2, "duplicate snapped markers are combined");
+    let markers = &m.timeline().unwrap().markers;
+    assert_eq!(markers.len(), 2);
+    assert!(markers.iter().all(|marker| marker.name == "Audio drop" && marker.duration == 0));
+    m.undo();
+    assert!(m.timeline().unwrap().markers.is_empty());
+    assert!(m.add_markers(vec![m.timeline().unwrap().duration + 1], "Out of range".into()).is_err());
+}
+
+#[test]
 fn extract_audio_makes_a_standalone_clip_under_the_video() {
     let (m, _d, ids) = two_clips();
     let a = m.extract_audio(ids[1]).unwrap();

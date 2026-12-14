@@ -209,6 +209,31 @@ pub fn frame_size_for(num: u32, den: u32) -> Vec<u32> {
     vec![w, h]
 }
 
+#[uniffi::export]
+pub fn default_editor_settings() -> EditorSettings {
+    EditorSettings::default()
+}
+
+#[uniffi::export]
+pub fn decoder_mode_supports_codec(mode: DecoderMode, codec: String) -> bool {
+    editor::decoder_mode_supports_codec(mode, &codec)
+}
+
+#[uniffi::export]
+pub fn ghost_frame_pair(cut_time: i64, frame_ticks: i64, duration: i64) -> Result<GhostFramePair, MobileError> {
+    GhostFramePair::at_cut(cut_time, frame_ticks, duration).map_err(|error| MobileError::Command(error.to_string()))
+}
+
+#[uniffi::export]
+pub fn safe_zone_guides(preset: SafeZonePreset, width: u32, height: u32) -> Result<Vec<SafeZoneRegion>, MobileError> {
+    safe_zone_regions(preset, width, height).map(|regions| regions.to_vec()).map_err(|error| MobileError::Command(error.to_string()))
+}
+
+#[uniffi::export]
+pub fn suggest_audio_peak_markers(peaks: Vec<f32>, duration: i64, minimum_spacing: i64, threshold: f32) -> Result<Vec<i64>, MobileError> {
+    suggest_peak_markers(&peaks, duration, minimum_spacing, threshold).map_err(|error| MobileError::Command(error.to_string()))
+}
+
 /// The engine session for one app process.
 #[derive(uniffi::Object)]
 pub struct MobileSession {
@@ -357,6 +382,11 @@ impl MobileSession {
         model::timeline(&self.lock())
     }
 
+    /// Add point markers in one undoable edit. Times are ticks and are snapped to sequence frames.
+    pub fn add_markers(&self, times: Vec<i64>, name: String) -> Result<Vec<u64>, MobileError> {
+        edits::add_markers(&mut self.lock(), times, &name)
+    }
+
     /// Stable track IDs, semantic role badges and lock/visibility/audio state.
     pub fn track_identities(&self) -> Result<Vec<model::TrackIdentity>, MobileError> {
         let session = self.lock();
@@ -381,6 +411,11 @@ impl MobileSession {
     /// A snapshot for drawing and playing the timeline as it is now.
     pub fn renderer(&self) -> Result<Arc<Renderer>, MobileError> {
         Ok(Arc::new(Renderer::of(&self.lock())?))
+    }
+
+    /// A preview renderer configured with the explicitly selected codec preference.
+    pub fn renderer_with_mode(&self, mode: DecoderMode) -> Result<Arc<Renderer>, MobileError> {
+        Ok(Arc::new(Renderer::of_with_mode(&self.lock(), mode)?))
     }
 
     /// Import media files (paths in the app's storage) into the project.

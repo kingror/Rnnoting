@@ -28,4 +28,27 @@
     <string name="missing_export">الملف مفقود أو تم نقله</string>
     <string name="delete_export">حذف التصدير؟</string>
     <string name="share">مشاركة</string>
+    <string name="editor_settings_title">إعدادات المحرر</string>
+    <string name="decoder_mode_title">وضع فك ترميز الفيديو</string>
+    <string name="decoder_mode_v264">v264 فقط (H.264)</string>
+    <string name="decoder_mode_hybrid">مختلط (v264-v265)</string>
+    <string name="decoder_mode_v265">v265 فقط (HEVC)</string>
+    <string name="decoder_mode_warning">فك ترميز HEVC مفعّل. يعتمد توفره على الجهاز.</string>
+    <string name="decoder_warning_title">تفعيل فك ترميز HEVC؟</string>
+    <string name="decoder_warning_body">قد يزيد HEVC حمل CPU/GPU واستهلاك البطارية وحرارة الجهاز، وقد يبطئ التشغيل أو التصدير. يختلف دعم الترميز والتوافق حسب الهاتف. يبقي الوضع المختلط H.264 متاحاً؛ ألغِ للعودة إلى الإعداد الحالي.</string>
+    <string name="decoder_warning_enable">تفعيل وحدة فك الترميز</string>
+    <string name="decoder_codec_unsupported">وحدة فك الترميز المحددة لا تدعم هذا المقطع. غيّرها من إعدادات المحرر.</string>
+    <string name="cancel">إلغاء</string>
+    <string name="clean_slate_title">معاينة دون تأثيرات</string>
+    <string name="onion_skin_title">إطار شبحي للمحاذاة</string>
+    <string name="safe_zone_title">أدلة مناطق الأمان</string>
+    <string name="safe_zone_preset">نسبة اللوحة</string>
+    <string name="safe_zone_auto">تلقائي</string>
+    <string name="safe_zone_portrait">عمودي 9:16</string>
+    <string name="safe_zone_landscape">أفقي 16:9</string>
+    <string name="safe_zone_square">مربع 1:1</string>
+    <string name="audio_drop_markers_title">علامات قمم الصوت</string>
+    <string name="audio_drop_markers_suggest">تحليل المقطع المحدد</string>
+    <string name="audio_drop_markers_apply">إضافة %1$d علامات</string>
+    <string name="audio_drop_markers_hint">اقتراح القمم الصوتية الواضحة قرب نقاط القطع وإضافتها في إجراء واحد قابل للتراجع.</string>
 </resources>

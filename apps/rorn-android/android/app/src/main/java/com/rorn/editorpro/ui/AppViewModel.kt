@@ -16,6 +16,10 @@ import androidx.lifecycle.viewModelScope
 import com.rorn.editorpro.RornApplication
 import com.rorn.editorpro.core.ExportQuality
 import com.rorn.editorpro.core.ExportSettings
+import com.rorn.editorpro.core.DecoderMode
+import com.rorn.editorpro.core.EditorSettings
+import com.rorn.editorpro.core.SafeZonePreset
+import com.rorn.editorpro.core.defaultEditorSettings
 import com.rorn.editorpro.core.frameSizeFor
 import com.rorn.editorpro.core.trimMemory
 import com.rorn.editorpro.engine.Engine
@@ -256,6 +260,38 @@ class AppViewModel(app: Application) : AndroidViewModel(app), EditorHost {
     }
 
     override fun autoSaveDrafts(): Boolean = autoSaveDrafts
+
+    override fun editorSettings(): EditorSettings {
+        val defaults = defaultEditorSettings()
+        val decoderMode = when (preferences.getString("editor_decoder_mode", DecoderMode.V264.name)) {
+            DecoderMode.V264V265.name -> DecoderMode.V264V265
+            DecoderMode.V265.name -> DecoderMode.V265
+            else -> DecoderMode.V264
+        }
+        val safeZonePreset = when (preferences.getString("editor_safe_zone_preset", SafeZonePreset.AUTO.name)) {
+            SafeZonePreset.PORTRAIT9X16.name -> SafeZonePreset.PORTRAIT9X16
+            SafeZonePreset.LANDSCAPE16X9.name -> SafeZonePreset.LANDSCAPE16X9
+            SafeZonePreset.SQUARE.name -> SafeZonePreset.SQUARE
+            else -> SafeZonePreset.AUTO
+        }
+        return defaults.copy(
+            decoderMode = decoderMode,
+            cleanSlate = preferences.getBoolean("editor_clean_slate", false),
+            onionSkin = preferences.getBoolean("editor_onion_skin", false),
+            safeZones = preferences.getBoolean("editor_safe_zones", false),
+            safeZonePreset = safeZonePreset,
+        )
+    }
+
+    override fun saveEditorSettings(settings: EditorSettings) {
+        preferences.edit()
+            .putString("editor_decoder_mode", settings.decoderMode.name)
+            .putBoolean("editor_clean_slate", settings.cleanSlate)
+            .putBoolean("editor_onion_skin", settings.onionSkin)
+            .putBoolean("editor_safe_zones", settings.safeZones)
+            .putString("editor_safe_zone_preset", settings.safeZonePreset.name)
+            .apply()
+    }
 
     // ---- navigation ----
 
