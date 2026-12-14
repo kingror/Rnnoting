@@ -25,6 +25,7 @@ use rorn_time::{TICKS_PER_SECOND, Tick};
 use serde_json::{Value, json};
 
 pub mod edits;
+pub mod editor;
 pub mod export;
 pub mod model;
 pub mod placement;
@@ -52,6 +53,8 @@ use keyframe::KeyframeProperty;
 use interpolation::KeyframeCurve;
 use speed_ramp::SpeedRampKnot;
 use masking::MaskShape;
+
+pub use editor::*;
 
 uniffi::setup_scaffolding!();
 
