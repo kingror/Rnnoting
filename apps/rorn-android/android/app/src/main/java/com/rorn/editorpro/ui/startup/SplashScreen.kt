@@ -88,7 +88,13 @@ fun SplashScreen(progress: StartupProgress) {
                     },
                 )
             }
-            Text("RORN STUDIO", Modifier.padding(top = 10.dp), color = Fc.AccentLight, style = FcType.PanelTitle.copy(fontSize = 24.sp, letterSpacing = 3.sp), textAlign = TextAlign.Center)
+            Text(
+                stringResource(R.string.splash_subtitle),
+                Modifier.padding(top = 10.dp),
+                color = Fc.AccentLight,
+                style = FcType.PanelTitle.copy(fontSize = 24.sp, letterSpacing = (6f - 3f * entrance).sp),
+                textAlign = TextAlign.Center,
+            )
             SplashProgress(progressValue, Modifier.fillMaxWidth().padding(top = 36.dp).semantics { contentDescription = "Loading RORN" })
             Text("${progress.percentage}%", Modifier.padding(top = 10.dp), color = Fc.AccentLight, style = FcType.Label)
             val stageText = when (progress.stageLabel) {

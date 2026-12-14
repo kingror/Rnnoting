@@ -1,6 +1,13 @@
 package com.rorn.editorpro.ui.home
 
 import android.graphics.BitmapFactory
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -38,6 +45,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -48,7 +56,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.testTag
@@ -156,9 +167,35 @@ fun HomeScreen(vm: AppViewModel) {
 
 @Composable
 private fun HomeTopBar(vm: AppViewModel) {
+    var brandEntered by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { brandEntered = true }
+    val entrance by animateFloatAsState(
+        targetValue = if (brandEntered) 1f else 0f,
+        animationSpec = tween(650, easing = FastOutSlowInEasing),
+        label = "homeBrandEntrance",
+    )
+    val motion = rememberInfiniteTransition(label = "homeBrandGlow")
+    val glow by motion.animateFloat(
+        initialValue = 0.12f,
+        targetValue = 0.3f,
+        animationSpec = infiniteRepeatable(tween(2600, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "homeBrandGlowPulse",
+    )
     Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp).testTag("home_screen_top_bar"), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.width(128.dp).height(48.dp), contentAlignment = Alignment.CenterStart) {
-            Text("RORN", style = FcType.Header, color = Fc.Title, maxLines = 1, softWrap = false)
+            Text(
+                "RORN",
+                Modifier.graphicsLayer {
+                    alpha = entrance
+                    translationX = (entrance - 1f) * 8.dp.toPx()
+                    scaleX = 0.96f + 0.04f * entrance
+                    scaleY = 0.96f + 0.04f * entrance
+                },
+                style = FcType.Header.copy(shadow = Shadow(Fc.Accent.copy(alpha = glow), Offset.Zero, 10f)),
+                color = Fc.Title,
+                maxLines = 1,
+                softWrap = false,
+            )
         }
         Spacer(Modifier.weight(1f))
         FcIconButton(

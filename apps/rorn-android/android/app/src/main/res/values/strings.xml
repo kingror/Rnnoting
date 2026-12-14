@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">RORN inc</string>
+    <string name="splash_subtitle">STUDIO</string>
+    <string name="scope_rgb_parade">RGB Parade</string>
     <string name="open_with">Open in RORN inc</string>
     <string name="loading_check_resources">Checking resources...</string>
     <string name="loading_check_updates">Checking for updates...</string>

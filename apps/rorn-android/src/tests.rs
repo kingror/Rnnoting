@@ -141,6 +141,21 @@ fn chroma_key_parameter_edits_ensure_one_enabled_ultra_key() {
 }
 
 #[test]
+fn color_wheels_validate_inputs_and_mobile_scopes_include_rgb_parade() {
+    let (m, _d, ids) = two_clips();
+    let clip = ids[0];
+    m.apply_lumetri(clip).unwrap();
+    m.set_lumetri_wheel(clip, "lift".into(), 0.2, -0.3, 0.1).unwrap();
+    assert!(m.set_lumetri_wheel(clip, "unknown".into(), 0.0, 0.0, 0.0).is_err());
+    assert!(m.set_lumetri_wheel(clip, "gain".into(), f64::NAN, 0.0, 0.0).is_err());
+
+    let scopes: serde_json::Value = serde_json::from_str(&m.read_scopes().unwrap()).unwrap();
+    for channel in ["R", "G", "B"] {
+        assert!(scopes["parade"]["traces"][channel].is_array(), "missing {channel} parade trace");
+    }
+}
+
+#[test]
 fn the_media_a_project_starts_with_cannot_be_undone_away() {
     let (m, _d, ids) = two_clips();
     m.forget_history();
