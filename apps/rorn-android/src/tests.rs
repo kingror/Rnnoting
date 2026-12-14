@@ -299,6 +299,31 @@ fn speed_changes_the_length_and_ripples_the_main_track() {
 }
 
 #[test]
+fn reverse_toggles_a_video_and_its_linked_audio_without_changing_duration() {
+    let (m, _d, ids) = two_clips();
+    let before = main_clips(&m)[0].clone();
+    assert!(!before.is_reversed);
+
+    m.set_reverse(ids[0], true).unwrap();
+    let reversed = main_clips(&m)[0].clone();
+    assert!(reversed.is_reversed);
+    assert_eq!(reversed.duration, before.duration);
+    let session = m.lock();
+    let seq = session.active_sequence().unwrap();
+    let audio = seq.audio_tracks.iter().flat_map(|track| track.items.iter()).find(|item| item.id.0 == reversed.audio_clip.unwrap()).unwrap();
+    assert!(audio.reverse);
+    drop(session);
+
+    m.undo();
+    assert!(!main_clips(&m)[0].is_reversed);
+    m.redo();
+    assert!(main_clips(&m)[0].is_reversed);
+    assert!(m.set_reverse(ids[0], false).is_ok());
+    assert!(!main_clips(&m)[0].is_reversed);
+    assert!(m.set_reverse(reversed.audio_clip.unwrap(), true).is_err());
+}
+
+#[test]
 fn speed_ramp_ripples_linked_video_and_audio_and_round_trips_history_and_project_file() {
     let (m, d, ids) = two_clips();
     let points = vec![SpeedRampKnot { position: 0.0, speed: 1.0 }, SpeedRampKnot { position: 1.0, speed: 2.0 }];

@@ -61,6 +61,8 @@ pub struct ClipInfo {
     pub media_duration: i64,
     /// Playback speed (1.0 = normal).
     pub speed: f64,
+    /// The clip is played from its source out point toward its in point.
+    pub is_reversed: bool,
     pub speed_ramp: Vec<SpeedRampKnot>,
     pub speed_ramp_source_duration: i64,
     pub name: String,
@@ -581,6 +583,7 @@ fn clip_info(s: &Session, seq: &Sequence, f: &Found<'_>) -> ClipInfo {
         source_in: c.source_in.0,
         media_duration,
         speed: c.speed.abs(),
+        is_reversed: c.reverse,
         speed_ramp: c
             .speed_ramp
             .as_ref()

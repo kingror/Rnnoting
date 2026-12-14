@@ -72,6 +72,15 @@ class TimelineMathTest {
     }
 
     @Test
+    fun scrollingMovesEveryLaneTogetherWithinTheViewport() {
+        val heights = List(12) { 48f }
+        val initial = TimelineMath.laneTops(heights, 5, 2f, 200f, 0f)
+        val scrolled = TimelineMath.laneTops(heights, 5, 2f, 200f, 48f)
+        assertEquals(initial[0] - 48f, scrolled[0], 0.01f)
+        assertEquals(initial[11] - 48f, scrolled[11], 0.01f)
+    }
+
+    @Test
     fun aDraggedClipLandsInTheSlotUnderTheFinger() {
         val starts = listOf(0L, 10L, 20L)
         val ends = listOf(10L, 20L, 30L)

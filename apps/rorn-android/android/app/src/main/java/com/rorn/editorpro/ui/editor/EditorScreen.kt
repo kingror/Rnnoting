@@ -251,12 +251,12 @@ private fun TopBar(ed: EditorController, sideBySide: Boolean) {
             Modifier
                 .padding(end = 12.dp)
                 .clip(RoundedCornerShape(15.dp))
-                .background(if ((ed.timeline?.duration ?: 0L) > 0L) Color.White else Color.White.copy(alpha = 0.4f))
+                .background(if (Fc.Black == Color.White) Fc.Accent else Color.White)
                 .clickable(role = Role.Button) { ed.export() }
                 .padding(horizontal = 14.dp, vertical = 6.dp)
                 .testTag("editor_export_button"),
         ) {
-            Text("Export", style = FcType.Button, color = Color.Black)
+            Text("Export", style = FcType.Button, color = if (Fc.Black == Color.White) Color.White else Color.Black)
         }
         FcIconButton(
             LucideIcons.Layers.glyph(),
@@ -374,6 +374,19 @@ private fun Preview(ed: EditorController, modifier: Modifier) {
             ed.picture?.let { Image(it, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
             ed.ghostPicture?.let { ghost ->
                 Image(ghost, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit, alpha = 0.24f)
+            }
+            PreviewWatermarkState.text.takeIf(String::isNotBlank)?.let { watermark ->
+                Text(
+                    watermark,
+                    Modifier.align(Alignment.BottomEnd).padding(8.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color.Black.copy(alpha = 0.42f))
+                        .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(8.dp))
+                        .padding(horizontal = 8.dp, vertical = 5.dp),
+                    color = Color.White.copy(alpha = 0.86f),
+                    style = FcType.Badge,
+                    maxLines = 1,
+                )
             }
             if (ed.panel == Panel.ScopeOverlay) {
                 ScopeOverlay(ed, Modifier.fillMaxSize())

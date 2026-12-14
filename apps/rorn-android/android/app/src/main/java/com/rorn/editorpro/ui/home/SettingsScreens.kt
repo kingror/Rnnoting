@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -117,11 +118,11 @@ fun SettingsScreen(vm: AppViewModel) {
     Page("Settings", { vm.back() }, "screen_settings") {
         Text("Appearance", style = FcType.Label, color = Fc.Secondary)
         Spacer(Modifier.height(8.dp))
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            listOf(ThemeMode.RORN, ThemeMode.DARK, ThemeMode.OCEAN, ThemeMode.NIGHT).forEach { mode ->
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
+            listOf(ThemeMode.RORN, ThemeMode.DARK, ThemeMode.OCEAN, ThemeMode.NIGHT, ThemeMode.LIGHT, ThemeMode.SYSTEM).forEach { mode ->
                 val selected = vm.themeMode == mode
                 Box(
-                    Modifier.weight(1f).padding(horizontal = 3.dp).height(44.dp)
+                    Modifier.padding(horizontal = 3.dp).size(width = 68.dp, height = 44.dp)
                         .clip(RoundedCornerShape(12.dp))
                         .background(if (selected) Fc.Accent else Fc.Raised)
                         .clickable(role = Role.Button) { vm.setTheme(mode) },

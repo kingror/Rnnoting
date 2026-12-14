@@ -11,6 +11,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.LaunchedEffect
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
@@ -24,6 +26,7 @@ import com.rorn.editorpro.ui.RornTheme
 import com.rorn.editorpro.ui.NewProject
 import com.rorn.editorpro.ui.PickRequest
 import com.rorn.editorpro.ui.Screen
+import com.rorn.editorpro.ui.ThemeMode
 import com.rorn.editorpro.ui.editor.PickKind
 import kotlinx.coroutines.launch
 
@@ -42,12 +45,25 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // always dark: light bar icons, the screens paint their own bands
+        // Start with the dark appearance; composition applies the saved light/system choice.
         enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
         super.onCreate(savedInstanceState)
         window.isNavigationBarContrastEnforced = false
         setContent {
             RornTheme(vm.themeMode) {
+                val darkBars = when (vm.themeMode) {
+                    ThemeMode.LIGHT -> false
+                    ThemeMode.SYSTEM -> isSystemInDarkTheme()
+                    else -> true
+                }
+                LaunchedEffect(darkBars) {
+                    val barStyle = if (darkBars) {
+                        SystemBarStyle.dark(Color.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                    }
+                    enableEdgeToEdge(barStyle, barStyle)
+                }
                 AppRoot(vm)
                 MediaPermissionHandler(isHomeReady = !vm.initializing)
             }

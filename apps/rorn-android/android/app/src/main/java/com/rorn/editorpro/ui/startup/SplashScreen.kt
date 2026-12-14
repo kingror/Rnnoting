@@ -1,6 +1,7 @@
 package com.rorn.editorpro.ui.startup
 
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -56,6 +57,13 @@ fun SplashScreen(progress: StartupProgress) {
     )
     val motion = rememberInfiniteTransition(label = "splashMotion")
     val glowScale by motion.animateFloat(0.94f, 1.08f, infiniteRepeatable(tween(1800, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "splashGlow")
+    val logoPulse by motion.animateFloat(0.985f, 1.015f, infiniteRepeatable(tween(2400, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "splashLogoPulse")
+    val backgroundPhase by motion.animateFloat(
+        0f,
+        (Math.PI * 2.0).toFloat(),
+        infiniteRepeatable(tween(12_000, easing = LinearEasing), RepeatMode.Restart),
+        label = "splashBackground",
+    )
     val progressValue by animateFloatAsState(progress.progress, tween(160, easing = FastOutSlowInEasing), label = "realSplashProgress")
 
     Box(
@@ -64,6 +72,7 @@ fun SplashScreen(progress: StartupProgress) {
             .semantics { testTagsAsResourceId = true },
         contentAlignment = Alignment.Center,
     ) {
+        SplashAnimatedBackground(backgroundPhase)
         Box(
             Modifier.offset(y = (-58).dp).size(300.dp).graphicsLayer {
                 scaleX = glowScale
@@ -81,9 +90,9 @@ fun SplashScreen(progress: StartupProgress) {
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.size(258.dp, 94.dp).graphicsLayer {
                         alpha = entrance
-                        scaleX = 0.9f + 0.1f * entrance
-                        scaleY = 0.9f + 0.1f * entrance
-                        rotationZ = 0f
+                        scaleX = (0.9f + 0.1f * entrance) * logoPulse
+                        scaleY = (0.9f + 0.1f * entrance) * logoPulse
+                        rotationZ = kotlin.math.sin(backgroundPhase) * 1.2f
                         translationY = (1f - entrance) * 14.dp.toPx()
                     },
                 )
@@ -104,6 +113,30 @@ fun SplashScreen(progress: StartupProgress) {
                 else -> progress.stageLabel
             }
             Text(stageText, Modifier.padding(top = 4.dp), style = FcType.BodySmall, color = Fc.Secondary)
+        }
+    }
+}
+
+@Composable
+private fun SplashAnimatedBackground(phase: Float) {
+    Canvas(Modifier.fillMaxSize()) {
+        drawRect(Brush.verticalGradient(listOf(Color(0xFF02070A), Color.Black, Color(0xFF050A12))))
+        for (index in 0..2) {
+            val angle = phase + index * (Math.PI.toFloat() * 2f / 3f)
+            val center = androidx.compose.ui.geometry.Offset(
+                x = size.width * (0.5f + 0.36f * kotlin.math.cos(angle)),
+                y = size.height * (0.5f + 0.38f * kotlin.math.sin(angle)),
+            )
+            val radius = size.minDimension * 0.42f
+            drawCircle(
+                brush = Brush.radialGradient(
+                    listOf(Fc.Accent.copy(alpha = 0.13f), Fc.Accent.copy(alpha = 0.035f), Color.Transparent),
+                    center = center,
+                    radius = radius,
+                ),
+                radius = radius,
+                center = center,
+            )
         }
     }
 }

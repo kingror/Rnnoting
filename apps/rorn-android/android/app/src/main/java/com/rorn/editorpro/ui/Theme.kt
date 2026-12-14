@@ -1,12 +1,11 @@
 package com.rorn.editorpro.ui
 
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
-import android.content.res.Configuration
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -27,8 +26,7 @@ val Inter = FontFamily(
 )
 
 /**
- * RORN's colours. The app is always dark: black screens, dark grey panels, a blue accent,
- * the timeline's clips coloured by kind.
+ * RORN's colours: pure black surfaces and neon cyan by default, with a high-contrast light set.
  */
 object Fc {
     // surfaces
@@ -64,15 +62,15 @@ object Fc {
     val Recording = Color(0xFFF83A2B)
 
     // controls
-    val SliderOn = Color(0xFFD0D0D0)
-    val SliderOff = Color(0xFF4B4B4B)
-    val SliderDisabled = Color(0xFF323232)
-    val ThumbFill = Color(0xFF0E0E0E)
-    val ThumbRing = Color(0xFFEBEBEB)
-    val PillButton = Color(0xFF4B4B4B)
-    val Handle = Color(0x66CAC4D0)
-    val Chip = Color(0xFF393939)
-    val Divider = Color(0xFF444444)
+    var SliderOn = Color(0xFFD0D0D0)
+    var SliderOff = Color(0xFF4B4B4B)
+    var SliderDisabled = Color(0xFF323232)
+    var ThumbFill = Color(0xFF0E0E0E)
+    var ThumbRing = Color(0xFFEBEBEB)
+    var PillButton = Color(0xFF4B4B4B)
+    var Handle = Color(0x66CAC4D0)
+    var Chip = Color(0xFF393939)
+    var Divider = Color(0xFF444444)
 
     // timeline
     val RulerTick = Color(0xFF6D6D6D)
@@ -151,7 +149,7 @@ object FcSize {
 
 @Composable
 fun RornTheme(mode: ThemeMode = ThemeMode.RORN, content: @Composable () -> Unit) {
-    val systemDark = LocalContext.current.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+    val systemDark = isSystemInDarkTheme()
     val light = mode == ThemeMode.LIGHT || (mode == ThemeMode.SYSTEM && !systemDark)
     if (light) {
         Fc.Black = Color(0xFFFFFFFF)
@@ -171,7 +169,16 @@ fun RornTheme(mode: ThemeMode = ThemeMode.RORN, content: @Composable () -> Unit)
         Fc.Disabled = Color(0xFFAAB2BA)
         Fc.Icon = Color(0xFF252B31)
         Fc.Accent = Color(0xFF007A87)
-        Fc.AccentLight = Color(0xFF0088CC)
+        Fc.AccentLight = Color(0xFF006C9C)
+        Fc.SliderOn = Color(0xFF263238)
+        Fc.SliderOff = Color(0xFFB7C0C8)
+        Fc.SliderDisabled = Color(0xFFD8DEE4)
+        Fc.ThumbFill = Color.White
+        Fc.ThumbRing = Color(0xFF263238)
+        Fc.PillButton = Color(0xFFE2E8ED)
+        Fc.Handle = Color(0x66707880)
+        Fc.Chip = Color(0xFFE4E9ED)
+        Fc.Divider = Color(0xFFD0D7DE)
     } else if (mode == ThemeMode.OCEAN) {
         Fc.Black = Color(0xFF02070B)
         Fc.Layer1 = Color(0xFF071219)
@@ -191,6 +198,15 @@ fun RornTheme(mode: ThemeMode = ThemeMode.RORN, content: @Composable () -> Unit)
         Fc.Icon = Color(0xFFD7EAF2)
         Fc.Accent = Color(0xFF39CFFF)
         Fc.AccentLight = Color(0xFF67DFFF)
+        Fc.SliderOn = Color(0xFFD0D0D0)
+        Fc.SliderOff = Color(0xFF4B4B4B)
+        Fc.SliderDisabled = Color(0xFF323232)
+        Fc.ThumbFill = Color(0xFF0E0E0E)
+        Fc.ThumbRing = Color(0xFFEBEBEB)
+        Fc.PillButton = Color(0xFF4B4B4B)
+        Fc.Handle = Color(0x66CAC4D0)
+        Fc.Chip = Color(0xFF393939)
+        Fc.Divider = Color(0xFF444444)
     } else if (mode == ThemeMode.NIGHT) {
         Fc.Black = Color(0xFF050509)
         Fc.Layer1 = Color(0xFF10101A)
@@ -210,6 +226,15 @@ fun RornTheme(mode: ThemeMode = ThemeMode.RORN, content: @Composable () -> Unit)
         Fc.Icon = Color(0xFFDDD9ED)
         Fc.Accent = Color(0xFFB6A0FF)
         Fc.AccentLight = Color(0xFFCCBCFF)
+        Fc.SliderOn = Color(0xFFD0D0D0)
+        Fc.SliderOff = Color(0xFF4B4B4B)
+        Fc.SliderDisabled = Color(0xFF323232)
+        Fc.ThumbFill = Color(0xFF0E0E0E)
+        Fc.ThumbRing = Color(0xFFEBEBEB)
+        Fc.PillButton = Color(0xFF4B4B4B)
+        Fc.Handle = Color(0x66CAC4D0)
+        Fc.Chip = Color(0xFF393939)
+        Fc.Divider = Color(0xFF444444)
     } else {
         Fc.Black = Color(0xFF000000)
         Fc.Layer1 = Color(0xFF121821)
@@ -229,6 +254,15 @@ fun RornTheme(mode: ThemeMode = ThemeMode.RORN, content: @Composable () -> Unit)
         Fc.Icon = Color(0xFFDBDBDB)
         Fc.Accent = Color(0xFF00F3FF)
         Fc.AccentLight = Color(0xFF00FFFF)
+        Fc.SliderOn = Color(0xFFD0D0D0)
+        Fc.SliderOff = Color(0xFF4B4B4B)
+        Fc.SliderDisabled = Color(0xFF323232)
+        Fc.ThumbFill = Color(0xFF0E0E0E)
+        Fc.ThumbRing = Color(0xFFEBEBEB)
+        Fc.PillButton = Color(0xFF4B4B4B)
+        Fc.Handle = Color(0x66CAC4D0)
+        Fc.Chip = Color(0xFF393939)
+        Fc.Divider = Color(0xFF444444)
     }
     val colors = if (light) lightColorScheme(
         primary = Fc.Accent,

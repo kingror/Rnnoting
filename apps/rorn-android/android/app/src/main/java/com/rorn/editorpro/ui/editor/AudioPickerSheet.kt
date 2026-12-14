@@ -137,7 +137,7 @@ fun AudioPickerSheet(ed: EditorController, close: () -> Unit, modifier: Modifier
                             }.padding(horizontal = 12.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text("Insert", style = FcType.Caption, color = Color.Black)
+                        Text("Insert", style = FcType.Caption, color = Color.White)
                     }
                 }
             }

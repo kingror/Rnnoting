@@ -9,6 +9,8 @@ import com.rorn.editorpro.core.MobileSession
 import com.rorn.editorpro.core.initLogging
 import com.rorn.editorpro.core.trimMemory
 import com.rorn.editorpro.engine.Engine
+import com.rorn.editorpro.ui.ads.GoogleAdsManager
+import com.rorn.editorpro.ui.editor.PreviewWatermarkState
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -20,6 +22,12 @@ import java.util.Locale
 
 class RornApplication : Application() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    override fun onCreate() {
+        super.onCreate()
+        PreviewWatermarkState.load(this)
+        GoogleAdsManager.initialize(this)
+    }
 
     override fun attachBaseContext(base: Context) {
         val code = base.getSharedPreferences("rorn_preferences", Context.MODE_PRIVATE).getString("language", "en") ?: "en"

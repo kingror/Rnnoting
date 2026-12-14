@@ -318,6 +318,7 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.exifinterface)
+    implementation(libs.google.play.services.ads)
     implementation(libs.jna) { artifact { type = "aar" } }
     testImplementation(libs.junit)
 }

@@ -174,7 +174,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app), EditorHost {
     }
 
     fun toggleTheme() {
-        val presets = listOf(ThemeMode.RORN, ThemeMode.DARK, ThemeMode.OCEAN, ThemeMode.NIGHT)
+        val presets = listOf(ThemeMode.RORN, ThemeMode.DARK, ThemeMode.OCEAN, ThemeMode.NIGHT, ThemeMode.LIGHT, ThemeMode.SYSTEM)
         val current = presets.indexOf(themeMode).takeIf { it >= 0 } ?: 0
         setTheme(presets[(current + 1) % presets.size])
     }

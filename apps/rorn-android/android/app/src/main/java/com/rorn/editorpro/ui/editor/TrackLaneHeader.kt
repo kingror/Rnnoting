@@ -37,15 +37,20 @@ fun TrackLaneHeader(
     ed: EditorController,
     modifier: Modifier = Modifier,
 ) {
+    val light = Fc.Black == Color.White
     val accent = when (lane.kind) {
         LaneKind.MAIN -> Fc.Accent
-        LaneKind.OVERLAY -> if (lane.clips.any { it.kind == ClipKind.TEXT }) Color(0xFFF59FFF) else Color(0xFF6BC7FF)
-        LaneKind.AUDIO -> Color(0xFF19D979)
+        LaneKind.OVERLAY -> if (lane.clips.any { it.kind == ClipKind.TEXT }) {
+            if (light) Color(0xFF9C276E) else Color(0xFFF59FFF)
+        } else {
+            if (light) Color(0xFF005E8C) else Color(0xFF6BC7FF)
+        }
+        LaneKind.AUDIO -> if (light) Color(0xFF007A44) else Color(0xFF19D979)
     }
     val label = when (lane.kind) {
         LaneKind.MAIN -> "V1 · MAIN VIDEO"
-        LaneKind.OVERLAY -> if (lane.clips.any { it.kind == ClipKind.TEXT }) "T${lane.index} · TITLE" else "V${lane.index + 1} · OVERLAY"
-        LaneKind.AUDIO -> "A${-lane.index} · AUDIO"
+        LaneKind.OVERLAY -> if (lane.clips.any { it.kind == ClipKind.TEXT }) "T${lane.index} · TITLE" else "V${lane.index.toLong() + 1} · OVERLAY"
+        LaneKind.AUDIO -> "A${-lane.index.toLong()} · AUDIO"
     }
     Row(
         modifier

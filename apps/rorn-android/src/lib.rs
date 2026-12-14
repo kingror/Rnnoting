@@ -618,6 +618,10 @@ impl MobileSession {
         self.main_edit(|s| edits::set_speed(s, clip, speed))
     }
 
+    pub fn set_reverse(&self, clip: u64, reversed: bool) -> Result<(), MobileError> {
+        self.main_edit(|s| edits::set_reverse(s, clip, reversed))
+    }
+
     /// Set a source-progress curve in one undoable edit; an empty curve resets to constant 1×.
     pub fn set_speed_ramp(&self, clip: u64, points: Vec<SpeedRampKnot>) -> Result<(), MobileError> {
         self.main_edit(|s| speed_ramp::set(s, clip, points))

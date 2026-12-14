@@ -212,6 +212,7 @@ private fun captionTools(ed: EditorController, id: ULong) = listOf(
 private fun retimeTools(ed: EditorController, c: ClipInfo) = listOf(
     Tool("editor_tool_speed", "Speed", LucideIcons.Gauge.glyph(), active = ed.panel == Panel.Speed) { ed.panel = Panel.Speed },
     Tool("editor_tool_speed_ramp", "Ramp", LucideIcons.ChartSpline.glyph(), active = ed.panel == Panel.SpeedRamp) { ed.panel = Panel.SpeedRamp },
+    Tool("editor_tool_reverse", if (c.isReversed) "Reverse ON" else "Reverse", LucideIcons.Timer.glyph(), active = c.isReversed) { ed.toggleReverse() },
     Tool("editor_tool_freeze", "Freeze", LucideIcons.Snowflake.glyph(), enabled = ed.playhead >= c.start && ed.playhead < c.start + c.duration - ed.frameTicks) { ed.freeze() },
 )
 

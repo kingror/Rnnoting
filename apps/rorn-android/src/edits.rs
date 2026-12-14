@@ -578,6 +578,29 @@ pub(crate) fn set_speed(s: &mut Session, id: u64, speed: f64) -> Result<(), Mobi
     Ok(())
 }
 
+/// Reverse a video clip and its linked audio, if present. The renderer maps source frames and
+/// samples on demand, so this does not allocate a clip-sized reverse buffer.
+pub(crate) fn set_reverse(s: &mut Session, id: u64, reversed: bool) -> Result<(), MobileError> {
+    let (_, seq) = model::sequence(s)?;
+    let clip = model::find(seq, ClipId(id)).ok_or_else(|| MobileError::Command("That clip is no longer on the timeline.".into()))?;
+    if clip.kind != TrackKind::Video {
+        return Err(MobileError::Command("Only video clips can be reversed.".into()));
+    }
+    let link = clip.clip.link;
+    s.edit_sequence(if reversed { "Reverse clip" } else { "Play clip forward" }, |q, _, _| {
+        let video = q.video_tracks.iter_mut().flat_map(|track| track.items.iter_mut()).find(|item| item.id.0 == id).ok_or_else(|| other("clip gone"))?;
+        video.reverse = reversed;
+        if let Some(link) = link {
+            for audio in q.audio_tracks.iter_mut().flat_map(|track| track.items.iter_mut()).filter(|item| item.link == Some(link)) {
+                audio.reverse = reversed;
+            }
+        }
+        Ok(())
+    })?;
+    settle(s);
+    Ok(())
+}
+
 /// Insert a 4-second still of the frame at the playhead into the clip.
 pub(crate) fn freeze(s: &mut Session, id: u64) -> Result<u64, MobileError> {
     let (kind, track, c) = locate(s, id)?;

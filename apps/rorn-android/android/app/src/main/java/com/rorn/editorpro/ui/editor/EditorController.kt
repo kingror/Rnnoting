@@ -683,6 +683,9 @@ class EditorController(
     fun setSpeed(speed: Double, done: Boolean) = withSelected { c ->
         if (done) edit { setSpeed(c.id, speed) }
     }
+    fun toggleReverse() = withSelected { c ->
+        if (c.kind == ClipKind.VIDEO) edit { setReverse(c.id, !c.isReversed) }
+    }
     fun setSpeedRamp(points: List<com.rorn.editorpro.core.SpeedRampKnot>) = withSelected { c ->
         edit { setSpeedRamp(c.id, points) }
     }

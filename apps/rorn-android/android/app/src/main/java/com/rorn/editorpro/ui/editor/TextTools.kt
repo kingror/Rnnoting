@@ -94,6 +94,7 @@ import com.rorn.editorpro.ui.SelectChip
 import com.rorn.editorpro.ui.SliderRow
 import com.rorn.editorpro.ui.ToolPanel
 import com.rorn.editorpro.ui.glyph
+import com.rorn.editorpro.ui.ads.GoogleAdsManager
 
 data class NeonPreset(
     val id: String,
@@ -232,6 +233,12 @@ object WatermarkStore {
 @Composable
 fun WatermarkPanel(ed: EditorController, close: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
+    var previewWatermark by remember { mutableStateOf(PreviewWatermarkState.text) }
+    var customPreviewWatermark by remember {
+        mutableStateOf(PreviewWatermarkState.text.takeUnless { it == PreviewWatermarkState.DEFAULT_TEXT }.orEmpty())
+    }
+    var adLoading by remember { mutableStateOf(false) }
+    var adMessage by remember { mutableStateOf<String?>(null) }
     var text by remember { mutableStateOf("RORN") }
     var hex by remember { mutableStateOf("#FFFFFF") }
     var position by remember { mutableStateOf("Bottom-Right") }
@@ -241,6 +248,21 @@ fun WatermarkPanel(ed: EditorController, close: () -> Unit, modifier: Modifier =
     var neon by remember { mutableStateOf(false) }
     var imageUri by remember { mutableStateOf<Uri?>(null) }
     var profiles by remember { mutableStateOf(WatermarkStore.load(context)) }
+
+    fun requestWatermarkAd(onGranted: () -> Unit) {
+        if (adLoading) return
+        adLoading = true
+        adMessage = null
+        GoogleAdsManager.showRewardedVideo(context) { rewarded, message ->
+            adLoading = false
+            if (rewarded) {
+                onGranted()
+                previewWatermark = PreviewWatermarkState.text
+            } else {
+                adMessage = message ?: "The video ad did not complete."
+            }
+        }
+    }
 
     fun corner(): Pair<Double, Double> {
         val w = (ed.timeline?.width?.toDouble() ?: 1080.0)
@@ -261,6 +283,40 @@ fun WatermarkPanel(ed: EditorController, close: () -> Unit, modifier: Modifier =
             Modifier.fillMaxWidth().height(252.dp).verticalScroll(rememberScrollState()).padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            Text("Live preview badge: ${previewWatermark.ifBlank { "hidden" }}", style = FcType.Label, color = Fc.Body)
+            Text("Shown on the preview canvas only; it is not included in exported video.", style = FcType.Caption, color = Fc.Secondary)
+            Text("Custom preview text (up to 32 characters)", style = FcType.Caption, color = Fc.Secondary)
+            BasicTextField(
+                value = customPreviewWatermark,
+                onValueChange = { customPreviewWatermark = it.take(32) },
+                singleLine = true,
+                textStyle = UiTextStyle(fontFamily = Inter, fontSize = 16.sp, color = Fc.Title),
+                cursorBrush = SolidColor(Fc.Title),
+                modifier = Modifier.fillMaxWidth().border(1.dp, Fc.Divider, RoundedCornerShape(10.dp)).padding(12.dp),
+            )
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SelectChip(if (adLoading) "Loading ad…" else "Set custom · watch ad", adLoading, {
+                    if (adLoading) return@SelectChip
+                    val value = customPreviewWatermark.trim()
+                    if (value.isBlank()) {
+                        adMessage = "Enter custom watermark text first."
+                    } else {
+                        requestWatermarkAd { PreviewWatermarkState.set(context, value) }
+                    }
+                })
+                SelectChip(if (adLoading) "Loading ad…" else "Remove · watch ad", false, {
+                    if (!adLoading) requestWatermarkAd { PreviewWatermarkState.set(context, "") }
+                })
+                SelectChip("Restore default", false, {
+                    if (!adLoading) {
+                        PreviewWatermarkState.set(context, PreviewWatermarkState.DEFAULT_TEXT)
+                        previewWatermark = PreviewWatermarkState.text
+                        adMessage = null
+                    }
+                })
+            }
+            adMessage?.let { Text(it, style = FcType.Caption, color = Fc.Negative) }
+            HorizontalDivider(color = Fc.Divider)
             Text("Text watermark", style = FcType.Label, color = Fc.Body)
             BasicTextField(
                 value = text,
@@ -486,7 +542,7 @@ private fun PresetsTab(ed: EditorController, c: ClipInfo, st: TextStyle, apply: 
                     .height(64.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(Fc.SliderOff)
-                    .then(if (selected) Modifier.border(2.dp, Color.White, RoundedCornerShape(12.dp)) else Modifier)
+                    .then(if (selected) Modifier.border(2.dp, Fc.Accent, RoundedCornerShape(12.dp)) else Modifier)
                     .clickable(role = Role.RadioButton) { apply(s) }
                     .testTag("text_preset_${id.ifEmpty { "none" }}"),
                 contentAlignment = Alignment.Center,

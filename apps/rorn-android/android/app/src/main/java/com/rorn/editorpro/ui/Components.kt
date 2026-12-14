@@ -117,7 +117,7 @@ fun ToolTile(
         Box(
             Modifier.size(FcSize.ToolChip).clip(RoundedCornerShape(4.dp)).background(
                 when {
-                    active -> Color.White
+                    active -> if (Fc.Black == Color.White) Fc.Accent else Color.White
                     else -> Color.Transparent
                 },
             ),
@@ -369,7 +369,12 @@ fun DialogButton(text: String, onClick: () -> Unit, filled: Boolean, destructive
             .padding(horizontal = 18.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = FcType.Button, color = Color.White.copy(alpha = if (enabled) 1f else 0.4f))
+        val foreground = when {
+            !filled -> Fc.Title
+            destructive && Fc.Black == Color.White -> Fc.Title
+            else -> Color.White
+        }
+        Text(text, style = FcType.Button, color = foreground.copy(alpha = if (enabled) 1f else 0.4f))
     }
 }
 
@@ -395,7 +400,7 @@ fun FcDialog(
                 .background(Fc.Panel)
                 .padding(24.dp),
         ) {
-            Text(title, style = FcType.DialogTitle, color = Color.White)
+            Text(title, style = FcType.DialogTitle, color = Fc.Title)
             Spacer(Modifier.height(16.dp))
             content()
             Spacer(Modifier.height(24.dp))
@@ -424,7 +429,7 @@ fun PresetTile(name: String, selected: Boolean, onClick: () -> Unit, tag: String
         Box(
             Modifier
                 .size(84.dp)
-                .then(if (selected) Modifier.border(2.dp, Color.White, RoundedCornerShape(16.dp)) else Modifier)
+                .then(if (selected) Modifier.border(2.dp, Fc.Accent, RoundedCornerShape(16.dp)) else Modifier)
                 .padding(4.dp)
                 .clip(RoundedCornerShape(12.dp))
                 .background(Fc.SliderOff),

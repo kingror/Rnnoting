@@ -138,7 +138,7 @@ private fun TrimPanel(ed: EditorController, c: ClipInfo, close: () -> Unit, modi
 
 @Composable
 private fun ColorGradingPanel(ed: EditorController, close: () -> Unit, modifier: Modifier) {
-    ed.applyLumetri()
+    LaunchedEffect(ed.selectedClip?.id) { ed.applyLumetri() }
     val parameters = listOf(
         "exposure" to "Exposure",
         "contrast" to "Contrast",
@@ -530,7 +530,7 @@ private fun AspectPanel(ed: EditorController, close: () -> Unit, modifier: Modif
                             .size(w, h)
                             .clip(RoundedCornerShape(10.dp))
                             .background(Fc.Raised)
-                            .then(if (selected) Modifier.border(2.dp, androidx.compose.ui.graphics.Color.White, RoundedCornerShape(10.dp)) else Modifier),
+                            .then(if (selected) Modifier.border(2.dp, Fc.Accent, RoundedCornerShape(10.dp)) else Modifier),
                     )
                     Spacer(Modifier.height(8.dp))
                     Text("$n:$d", style = FcType.Header, color = if (selected) Fc.Title else Fc.Body)
