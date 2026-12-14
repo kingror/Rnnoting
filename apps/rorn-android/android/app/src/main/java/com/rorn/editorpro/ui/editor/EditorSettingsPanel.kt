@@ -214,38 +214,38 @@ private fun SafeZonePresetPicker(preset: SafeZonePreset, onSelect: (SafeZonePres
                 )
             }
         }
-
-        @Composable
-        fun SafeZoneOverlay(preset: SafeZonePreset, width: UInt, height: UInt, placement: Placement?, modifier: Modifier = Modifier) {
-            val regions = remember(preset, width, height) {
-                runCatching { safeZoneGuides(preset, width, height) }.getOrElse { emptyList<SafeZoneRegion>() }
-            }
-            val density = LocalDensity.current
-            Canvas(modifier) {
-                if (width == 0u || height == 0u) return@Canvas
-                val selected = placement?.let {
-                    val halfWidth = it.width * it.scale / 2.0
-                    val halfHeight = it.height * it.scale / 2.0
-                    NormalizedRect(
-                        left = ((it.x - halfWidth) / width.toDouble()).toFloat().coerceIn(0f, 1f),
-                        top = ((it.y - halfHeight) / height.toDouble()).toFloat().coerceIn(0f, 1f),
-                        right = ((it.x + halfWidth) / width.toDouble()).toFloat().coerceIn(0f, 1f),
-                        bottom = ((it.y + halfHeight) / height.toDouble()).toFloat().coerceIn(0f, 1f),
-                    )
-                }
-                for (region in regions) {
-                    val bounds = region.bounds
-                    val collision = selected?.let { intersects(bounds, it) } == true
-                    val color = if (collision) Color(0xFFFF5B66) else if (region.kind == SafeZoneKind.THUMB_REACH) Color(0xFFFFC857) else Fc.Accent
-                    val topLeft = Offset(bounds.left * size.width, bounds.top * size.height)
-                    val rectSize = androidx.compose.ui.geometry.Size((bounds.right - bounds.left) * size.width, (bounds.bottom - bounds.top) * size.height)
-                    drawRect(color.copy(alpha = 0.13f), topLeft, rectSize)
-                    drawRect(color.copy(alpha = 0.8f), topLeft, rectSize, style = Stroke(with(density) { 1.dp.toPx() }))
-                }
-            }
-        }
-
-        private fun intersects(a: NormalizedRect, b: NormalizedRect): Boolean =
-            a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
     }
 }
+
+@Composable
+fun SafeZoneOverlay(preset: SafeZonePreset, width: UInt, height: UInt, placement: Placement?, modifier: Modifier = Modifier) {
+    val regions = remember(preset, width, height) {
+        runCatching { safeZoneGuides(preset, width, height) }.getOrElse { emptyList<SafeZoneRegion>() }
+    }
+    val density = LocalDensity.current
+    Canvas(modifier) {
+        if (width == 0u || height == 0u) return@Canvas
+        val selected = placement?.let {
+            val halfWidth = it.width * it.scale / 2.0
+            val halfHeight = it.height * it.scale / 2.0
+            NormalizedRect(
+                left = ((it.x - halfWidth) / width.toDouble()).toFloat().coerceIn(0f, 1f),
+                top = ((it.y - halfHeight) / height.toDouble()).toFloat().coerceIn(0f, 1f),
+                right = ((it.x + halfWidth) / width.toDouble()).toFloat().coerceIn(0f, 1f),
+                bottom = ((it.y + halfHeight) / height.toDouble()).toFloat().coerceIn(0f, 1f),
+            )
+        }
+        for (region in regions) {
+            val bounds = region.bounds
+            val collision = selected?.let { intersects(bounds, it) } == true
+            val color = if (collision) Color(0xFFFF5B66) else if (region.kind == SafeZoneKind.THUMB_REACH) Color(0xFFFFC857) else Fc.Accent
+            val topLeft = Offset(bounds.left * size.width, bounds.top * size.height)
+            val rectSize = androidx.compose.ui.geometry.Size((bounds.right - bounds.left) * size.width, (bounds.bottom - bounds.top) * size.height)
+            drawRect(color.copy(alpha = 0.13f), topLeft, rectSize)
+            drawRect(color.copy(alpha = 0.8f), topLeft, rectSize, style = Stroke(with(density) { 1.dp.toPx() }))
+        }
+    }
+}
+
+private fun intersects(a: NormalizedRect, b: NormalizedRect): Boolean =
+    a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom

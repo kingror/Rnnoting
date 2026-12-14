@@ -252,7 +252,7 @@ class EditorController(
     private suspend fun newRenderer() {
         val r = runCatching { engine.command { rendererWithMode(settings.decoderMode) } }
             .getOrElse {
-                host.tell(it.userMessage())
+                host.tell(it.userMessage)
                 return
             }
         renderer = r
@@ -556,33 +556,33 @@ class EditorController(
                 if (frameRequests.value?.seq == req.seq && !playing) requestFrame(req.time, draft = false)
             }
         }
+    }
 
-        private suspend fun renderGhostFrame(r: Renderer, time: Long) {
-            if (!settings.onionSkin || settings.cleanSlate) {
-                ghostPicture = null
-                lastGhostFrameTime = null
-                return
-            }
-            val cuts = mainClips.flatMap { listOf(it.start, it.start + it.duration) }
-            val cut = cuts.minByOrNull { cutTime -> kotlin.math.abs(cutTime - time) }
-            val tolerance = (frameTicks * 2L).coerceAtLeast(1L)
-            if (cut == null || kotlin.math.abs(cut - time) > tolerance) {
-                ghostPicture = null
-                lastGhostFrameTime = null
-                return
-            }
-            val pair = runCatching { ghostFramePair(cut, frameTicks, duration) }.getOrNull() ?: return
-            val sample = if (time < cut) pair.afterTime else pair.beforeTime
-            if (sample == null || sample == lastGhostFrameTime) return
-            val side = previewSide.coerceIn(160, 1280).toUInt()
-            val frame = withContext(engine.preview) {
-                runCatching {
-                    r.frame(sample, side, true, null)
-                }.getOrNull()
-            } ?: return
-            lastGhostFrameTime = sample
-            ghostPicture = frame.intoBitmap(null)?.asImageBitmap()
+    private suspend fun renderGhostFrame(r: Renderer, time: Long) {
+        if (!settings.onionSkin || settings.cleanSlate) {
+            ghostPicture = null
+            lastGhostFrameTime = null
+            return
         }
+        val cuts = mainClips.flatMap { listOf(it.start, it.start + it.duration) }
+        val cut = cuts.minByOrNull { cutTime -> kotlin.math.abs(cutTime - time) }
+        val tolerance = (frameTicks * 2L).coerceAtLeast(1L)
+        if (cut == null || kotlin.math.abs(cut - time) > tolerance) {
+            ghostPicture = null
+            lastGhostFrameTime = null
+            return
+        }
+        val pair = runCatching { ghostFramePair(cut, frameTicks, duration) }.getOrNull() ?: return
+        val sample = if (time < cut) pair.afterTime else pair.beforeTime
+        if (sample == null || sample == lastGhostFrameTime) return
+        val side = previewSide.coerceIn(160, 1280).toUInt()
+        val frame = withContext(engine.preview) {
+            runCatching {
+                r.frame(sample, side, true, null)
+            }.getOrNull()
+        } ?: return
+        lastGhostFrameTime = sample
+        ghostPicture = frame.intoBitmap(null)?.asImageBitmap()
     }
 
     // ---- adding media ----
