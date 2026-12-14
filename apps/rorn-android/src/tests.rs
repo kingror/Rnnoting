@@ -409,6 +409,76 @@ fn volume_mute_and_fades_round_trip() {
 }
 
 #[test]
+fn track_gain_and_clip_ownership_distinguish_standalone_audio() {
+    let (m, d, _) = two_clips();
+    let audio_id = m.add_audio(vec![tone(&d, 2.0)]).unwrap()[0];
+    let ownership = m.clip_ownership(audio_id).unwrap();
+    assert_eq!(ownership.role, model::ClipRole::StandaloneAudio);
+    assert!(ownership.summary().contains("standalone audio"));
+
+    m.set_volume(audio_id, 1.5, false).unwrap();
+    assert!((clip(&m, audio_id).volume - 1.5).abs() < 1e-6);
+    m.set_track_volume(ownership.track_id, 0.5).unwrap();
+    let track = m.track_identities().unwrap().into_iter().find(|track| track.id == ownership.track_id).unwrap();
+    assert_eq!(track.role, model::TrackRole::StandaloneAudio);
+    assert!((track.volume_db + 6.020_599_913_279_624).abs() < 1e-9);
+    assert!((clip(&m, audio_id).volume - 1.5).abs() < 1e-6, "track gain does not rewrite clip gain");
+    assert!(m.set_track_volume(ownership.track_id, f64::NAN).is_err());
+}
+
+#[test]
+fn track_ownership_detach_strip_and_undo_preserve_video_audio_links() {
+    let (m, _d, ids) = two_clips();
+    let video_id = ids[0];
+    m.set_fades(video_id, SEC / 4, SEC / 4).unwrap();
+    let fade = FrameRate::FPS_30.snap(Tick(SEC / 4)).0;
+    let attached = m.linked_video_audio(video_id).unwrap().unwrap();
+    let video_owner = m.clip_ownership(video_id).unwrap();
+    let audio_owner = m.clip_ownership(attached.audio_clip_id).unwrap();
+    assert_eq!(video_owner.role, model::ClipRole::PrimaryVideo);
+    assert_eq!(audio_owner.role, model::ClipRole::AttachedAudio);
+    assert_eq!(audio_owner.owner_clip_id, Some(video_id));
+    assert_eq!(audio_owner.link_id, Some(attached.link_id));
+    assert!(audio_owner.summary().contains(&format!("video clip {video_id}")));
+
+    assert_eq!(m.detach_video_audio(video_id).unwrap(), attached.audio_clip_id);
+    let detached = m.linked_video_audio(video_id).unwrap().unwrap();
+    assert!(detached.audio_detached);
+    assert_eq!(detached.link_id, attached.link_id);
+    assert_ne!(detached.audio_track_id, attached.audio_track_id);
+    assert_eq!(m.clip_ownership(attached.audio_clip_id).unwrap().role, model::ClipRole::DetachedAudio);
+    assert_eq!((clip(&m, attached.audio_clip_id).fade_in, clip(&m, attached.audio_clip_id).fade_out), (fade, fade));
+    assert!(clip(&m, video_id).audio_detached);
+
+    m.undo();
+    assert!(!m.linked_video_audio(video_id).unwrap().unwrap().audio_detached);
+    m.redo();
+    assert!(m.linked_video_audio(video_id).unwrap().unwrap().audio_detached);
+
+    m.strip_video_audio(video_id).unwrap();
+    let stripped = clip(&m, video_id);
+    assert!(stripped.source_has_audio);
+    assert!(!stripped.has_audio);
+    assert!(stripped.audio_stripped);
+    assert_eq!(stripped.audio_clip, None);
+    m.undo();
+    let restored = clip(&m, video_id);
+    assert!(restored.has_audio);
+    assert!(!restored.audio_stripped);
+    assert!(restored.audio_clip.is_some());
+    assert_eq!((clip(&m, attached.audio_clip_id).fade_in, clip(&m, attached.audio_clip_id).fade_out), (fade, fade));
+}
+
+#[test]
+fn stripping_a_video_without_an_audio_stream_is_rejected() {
+    let d = tmp();
+    let m = MobileSession::new();
+    m.new_project("Still".into(), 1080, 1920, 30).unwrap();
+    let ids = m.add_media(vec![picture(&d)]).unwrap();
+    assert!(matches!(m.strip_video_audio(ids[0]), Err(MobileError::Command(_))));
+}
+
+#[test]
 fn extract_audio_makes_a_standalone_clip_under_the_video() {
     let (m, _d, ids) = two_clips();
     let a = m.extract_audio(ids[1]).unwrap();

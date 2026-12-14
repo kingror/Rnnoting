@@ -91,6 +91,14 @@ impl TimelineWindow {
         Self::new(Tick(start), Tick(duration))
     }
 
+    /// Intersect this window with an absolute clip or timeline window.
+    pub fn clamp_to_range(self, bounds: Self) -> EditorResult<Self> {
+        let start = self.start.0.max(bounds.start.0);
+        let end = self.end().0.min(bounds.end().0);
+        let duration = end.checked_sub(start).ok_or(EditorModelError::Overflow)?;
+        Self::new(Tick(start), Tick(duration))
+    }
+
     pub fn overlaps(self, other: Self) -> bool {
         self.start < other.end() && other.start < self.end()
     }
@@ -146,6 +154,16 @@ mod tests {
         assert!(TimelineWindow::from_microseconds(i64::MAX, 1).is_err());
         assert_eq!(clamp_microseconds(-500, 1_000).expect("clamped"), 0);
         assert_eq!(clamp_microseconds(1_500, 1_000).expect("clamped"), 1_000);
+    }
+
+    #[test]
+    fn absolute_windows_intersect_clip_bounds_without_overflow() {
+        let effect = TimelineWindow::from_milliseconds(900, 1_000).expect("effect window");
+        let clip = TimelineWindow::from_milliseconds(1_000, 500).expect("clip window");
+        let visible = effect.clamp_to_range(clip).expect("overlap");
+        assert_eq!(visible.start_microseconds(), 1_000_000);
+        assert_eq!(visible.duration_microseconds(), 500_000);
+        assert!(effect.clamp_to_range(TimelineWindow::from_milliseconds(2_000, 100).expect("disjoint window")).is_err());
     }
 
     #[test]

@@ -73,6 +73,12 @@ pub struct ClipInfo {
     pub media_height: u32,
     /// It plays sound (a video with an audio stream, or an audio clip).
     pub has_audio: bool,
+    /// The imported source itself contains an audio stream, even if the timeline audio is stripped.
+    pub source_has_audio: bool,
+    /// The source has audio but its linked timeline audio clip was removed.
+    pub audio_stripped: bool,
+    /// A video's linked audio is on a standalone lane rather than the attached A1 lane.
+    pub audio_detached: bool,
     pub muted: bool,
     /// 0.0 to 2.0.
     pub volume: f64,
@@ -94,6 +100,10 @@ pub struct ClipInfo {
     pub speech: bool,
     /// The linked audio clip that carries a video clip's sound.
     pub audio_clip: Option<u64>,
+    /// The linked clip on the opposite media lane, when this clip is part of an A/V pair.
+    pub linked_clip: Option<u64>,
+    /// The pair identity shared by linked video and audio clips.
+    pub link_id: Option<u64>,
 }
 
 /// A row of the timeline.
@@ -114,6 +124,109 @@ pub struct LaneInfo {
     pub z_index: i32,
     pub blend_mode: String,
     pub clips: Vec<ClipInfo>,
+}
+
+/// Semantic role of a track, independent of its mutable display name.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum TrackRole {
+    PrimaryVideo,
+    OverlayVideo,
+    AttachedAudio,
+    LinkedAudio,
+    StandaloneAudio,
+    MixedAudio,
+}
+
+impl TrackRole {
+    pub const fn localization_key(self) -> &'static str {
+        match self {
+            Self::PrimaryVideo => "track_role_primary_video",
+            Self::OverlayVideo => "track_role_overlay_video",
+            Self::AttachedAudio => "track_role_attached_audio",
+            Self::LinkedAudio => "track_role_linked_audio",
+            Self::StandaloneAudio => "track_role_standalone_audio",
+            Self::MixedAudio => "track_role_mixed_audio",
+        }
+    }
+}
+
+/// Track identity and state for the timeline's track header/badge.
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct TrackIdentity {
+    pub id: u64,
+    pub kind: LaneKind,
+    pub role: TrackRole,
+    /// One-based V1/A1-style lane number.
+    pub lane_number: u32,
+    pub display_label: String,
+    pub name: String,
+    pub role_key: String,
+    pub locked: bool,
+    pub visible: bool,
+    pub muted: bool,
+    pub solo: bool,
+    pub volume_db: f64,
+    pub clip_count: u32,
+}
+
+/// Ownership and link information for one timeline clip.
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct ClipOwnership {
+    pub clip_id: u64,
+    pub source_item_id: u64,
+    pub track_id: u64,
+    pub track_label: String,
+    pub track_kind: LaneKind,
+    pub role: ClipRole,
+    /// Set for a linked audio clip to identify the video clip it came from.
+    pub owner_clip_id: Option<u64>,
+    pub owner_source_item_id: Option<u64>,
+    pub linked_clip_id: Option<u64>,
+    pub link_id: Option<u64>,
+}
+
+impl ClipOwnership {
+    pub fn summary(&self) -> String {
+        match (self.owner_clip_id, self.owner_source_item_id) {
+            (Some(owner), Some(source_item)) => {
+                format!("{} {} clip {} belongs to video clip {} (source item {})", self.track_label, self.role.label(), self.clip_id, owner, source_item,)
+            }
+            (None, _) => format!("{} {} clip {} (source item {})", self.track_label, self.role.label(), self.clip_id, self.source_item_id),
+            (Some(_), None) => format!("{} {} clip {} (source item {})", self.track_label, self.role.label(), self.clip_id, self.source_item_id),
+        }
+    }
+}
+
+/// A resolvable linked video/audio pair. The link ID persists if audio is detached to another lane.
+#[derive(Debug, Clone, Copy, uniffi::Record)]
+pub struct LinkedVideoAudio {
+    pub video_clip_id: u64,
+    pub video_track_id: u64,
+    pub audio_clip_id: u64,
+    pub audio_track_id: u64,
+    pub link_id: u64,
+    pub audio_detached: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum ClipRole {
+    PrimaryVideo,
+    OverlayVideo,
+    AttachedAudio,
+    DetachedAudio,
+    StandaloneAudio,
+}
+
+impl ClipRole {
+    const fn label(self) -> &'static str {
+        match self {
+            Self::PrimaryVideo => "primary video",
+            Self::OverlayVideo => "video overlay",
+            Self::AttachedAudio => "attached audio",
+            Self::DetachedAudio => "detached audio",
+            Self::StandaloneAudio => "standalone audio",
+        }
+    }
 }
 
 /// A transition on a video track: between two adjacent clips, or at a clip's start (`from`
@@ -172,6 +285,7 @@ pub(crate) fn sequence(s: &Session) -> Result<(ItemId, &Sequence), MobileError> 
 }
 
 /// Where a clip sits: its track's kind and index, and the clip.
+#[derive(Clone, Copy)]
 pub(crate) struct Found<'a> {
     pub kind: TrackKind,
     pub track: usize,
@@ -201,15 +315,140 @@ pub(crate) fn partner<'a>(seq: &'a Sequence, clip: &TrackItem, kind: TrackKind) 
     None
 }
 
+fn track_label(kind: TrackKind, zero_based_index: usize) -> String {
+    let prefix = if kind == TrackKind::Video { "V" } else { "A" };
+    let lane_number = u32::try_from(zero_based_index).unwrap_or(u32::MAX).saturating_add(1);
+    format!("{prefix}{lane_number}")
+}
+
+fn track_role(seq: &Sequence, kind: TrackKind, index: usize, track: &Track) -> TrackRole {
+    if kind == TrackKind::Video {
+        return if index == 0 { TrackRole::PrimaryVideo } else { TrackRole::OverlayVideo };
+    }
+    let linked = track.items.iter().filter(|clip| partner(seq, clip, TrackKind::Video).is_some()).count();
+    let standalone = track.items.len().saturating_sub(linked);
+    match (index, linked > 0, standalone > 0) {
+        (0, true, true) => TrackRole::MixedAudio,
+        (0, _, _) => TrackRole::AttachedAudio,
+        (_, true, true) => TrackRole::MixedAudio,
+        (_, true, false) => TrackRole::LinkedAudio,
+        _ => TrackRole::StandaloneAudio,
+    }
+}
+
+/// Enumerate the sequence's stable track IDs with semantic roles and current header state.
+pub(crate) fn track_identities(seq: &Sequence) -> Vec<TrackIdentity> {
+    let mut identities = Vec::with_capacity(seq.video_tracks.len().saturating_add(seq.audio_tracks.len()));
+    for (kind, tracks) in [(TrackKind::Video, &seq.video_tracks), (TrackKind::Audio, &seq.audio_tracks)] {
+        for (index, track) in tracks.iter().enumerate() {
+            let role = track_role(seq, kind, index, track);
+            identities.push(TrackIdentity {
+                id: track.id.0,
+                kind: if kind == TrackKind::Video { if index == 0 { LaneKind::Main } else { LaneKind::Overlay } } else { LaneKind::Audio },
+                role,
+                lane_number: u32::try_from(index).unwrap_or(u32::MAX).saturating_add(1),
+                display_label: track_label(kind, index),
+                name: track.name.clone(),
+                role_key: role.localization_key().to_owned(),
+                locked: track.locked,
+                visible: track.enabled,
+                muted: track.muted,
+                solo: track.solo,
+                volume_db: track.volume_db,
+                clip_count: u32::try_from(track.items.len()).unwrap_or(u32::MAX),
+            });
+        }
+    }
+    identities
+}
+
+/// Resolve one clip to its owning track and, for linked audio, the video clip/source it belongs to.
+pub(crate) fn clip_ownership(seq: &Sequence, clip_id: ClipId) -> Option<ClipOwnership> {
+    let found = find(seq, clip_id)?;
+    let track_id = if found.kind == TrackKind::Video { seq.video_tracks.get(found.track)?.id.0 } else { seq.audio_tracks.get(found.track)?.id.0 };
+    let linked = partner(seq, found.clip, if found.kind == TrackKind::Video { TrackKind::Audio } else { TrackKind::Video });
+    let owner = if found.kind == TrackKind::Audio { linked } else { None };
+    let role = match found.kind {
+        TrackKind::Video if found.track == 0 => ClipRole::PrimaryVideo,
+        TrackKind::Video => ClipRole::OverlayVideo,
+        TrackKind::Audio if owner.is_some() && found.track == 0 => ClipRole::AttachedAudio,
+        TrackKind::Audio if owner.is_some() => ClipRole::DetachedAudio,
+        TrackKind::Audio => ClipRole::StandaloneAudio,
+    };
+    Some(ClipOwnership {
+        clip_id: found.clip.id.0,
+        source_item_id: found.clip.item.0,
+        track_id,
+        track_label: track_label(found.kind, found.track),
+        track_kind: match found.kind {
+            TrackKind::Video if found.track == 0 => LaneKind::Main,
+            TrackKind::Video => LaneKind::Overlay,
+            TrackKind::Audio => LaneKind::Audio,
+        },
+        role,
+        owner_clip_id: owner.map(|clip| clip.clip.id.0),
+        owner_source_item_id: owner.map(|clip| clip.clip.item.0),
+        linked_clip_id: linked.map(|clip| clip.clip.id.0),
+        link_id: found.clip.link,
+    })
+}
+
+/// Resolve either member of a linked A/V pair to the same explicit pair record.
+pub(crate) fn linked_video_audio(seq: &Sequence, clip_id: ClipId) -> Option<LinkedVideoAudio> {
+    let found = find(seq, clip_id)?;
+    let (video, audio) = if found.kind == TrackKind::Video {
+        (found, partner(seq, found.clip, TrackKind::Audio)?)
+    } else {
+        let video = partner(seq, found.clip, TrackKind::Video)?;
+        (video, found)
+    };
+    let link_id = video.clip.link?;
+    if audio.clip.link != Some(link_id) {
+        return None;
+    }
+    let video_track_id = seq.video_tracks.get(video.track)?.id.0;
+    let audio_track_id = seq.audio_tracks.get(audio.track)?.id.0;
+    Some(LinkedVideoAudio {
+        video_clip_id: video.clip.id.0,
+        video_track_id,
+        audio_clip_id: audio.clip.id.0,
+        audio_track_id,
+        link_id,
+        audio_detached: audio.track != 0,
+    })
+}
+
+/// Describe the video clip's source and current linked-audio state without changing project data.
+pub(crate) fn video_audio_state(s: &Session, seq: &Sequence, video: &Found<'_>) -> Result<crate::VideoAudioState, MobileError> {
+    if video.kind != TrackKind::Video {
+        return Err(MobileError::Command("Audio ownership requires a video clip.".into()));
+    }
+    let source_has_audio = s.project.item(video.clip.item).is_some_and(|item| item.has_audio());
+    let audio = sound_of(seq, video);
+    let audio_clip_id = audio.map(|found| found.clip.id.0);
+    let link_id = audio.and_then(|found| found.clip.link);
+    let audio_track_id = audio.and_then(|found| seq.audio_tracks.get(found.track).map(|track| track.id.0));
+    crate::VideoAudioState::new(
+        video.clip.id.0,
+        source_has_audio,
+        audio_clip_id,
+        link_id,
+        audio_track_id,
+        audio.is_some_and(|found| found.track == 0),
+        audio.is_some_and(|found| !found.clip.enabled),
+    )
+    .map_err(|error| MobileError::Command(error.to_string()))
+}
+
 /// An audio clip that belongs to a video clip (and so is shown inside it, not as a clip).
 pub(crate) fn is_hidden_audio(seq: &Sequence, clip: &TrackItem) -> bool {
-    partner(seq, clip, TrackKind::Video).is_some()
+    find(seq, clip.id).is_some_and(|found| found.kind == TrackKind::Audio && found.track == 0) && partner(seq, clip, TrackKind::Video).is_some()
 }
 
 /// The clip the phone means by `id`: an audio partner stands for its video clip.
 pub(crate) fn shown_clip(seq: &Sequence, id: ClipId) -> ClipId {
     match find(seq, id) {
-        Some(f) if f.kind == TrackKind::Audio => partner(seq, f.clip, TrackKind::Video).map(|p| p.clip.id).unwrap_or(id),
+        Some(f) if f.kind == TrackKind::Audio && f.track == 0 => partner(seq, f.clip, TrackKind::Video).map(|p| p.clip.id).unwrap_or(id),
         _ => id,
     }
 }
@@ -300,6 +539,8 @@ fn clip_info(s: &Session, seq: &Sequence, f: &Found<'_>) -> ClipInfo {
     }
     let sound = sound_of(seq, f);
     let has_audio = sound.is_some() && (media_audio || f.kind == TrackKind::Audio);
+    let linked = partner(seq, c, if f.kind == TrackKind::Video { TrackKind::Audio } else { TrackKind::Video });
+    let audio_detached = if f.kind == TrackKind::Video { sound.is_some_and(|audio| audio.track != 0) } else { f.track != 0 && linked.is_some() };
     let (volume, muted, (fade_in, fade_out)) = match &sound {
         Some(a) => {
             let track = seq.audio_tracks.get(a.track);
@@ -340,6 +581,9 @@ fn clip_info(s: &Session, seq: &Sequence, f: &Found<'_>) -> ClipInfo {
         media_width: w,
         media_height: h,
         has_audio,
+        source_has_audio: media_audio,
+        audio_stripped: f.kind == TrackKind::Video && media_audio && sound.is_none(),
+        audio_detached,
         muted,
         volume,
         fade_in,
@@ -352,6 +596,8 @@ fn clip_info(s: &Session, seq: &Sequence, f: &Found<'_>) -> ClipInfo {
         effect,
         effect_amount,
         audio_clip: if f.kind == TrackKind::Video { sound.map(|a| a.clip.id.0) } else { None },
+        linked_clip: linked.map(|clip| clip.clip.id.0),
+        link_id: c.link,
     }
 }
 
