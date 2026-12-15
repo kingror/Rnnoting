@@ -64,7 +64,6 @@ fun LayerManagerSheet(ed: EditorController, close: () -> Unit, modifier: Modifie
                     }
                 }
             }
-            }
         }
         Spacer(Modifier.height(12.dp))
     }
