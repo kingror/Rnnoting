@@ -132,6 +132,7 @@ private fun batchTools(ed: EditorController) = listOf(
 private fun addTools(ed: EditorController) = listOf(
     Tool("editor_tool_audio", "Audio", LucideIcons.Music.glyph()) { ed.openAudioPicker() },
     Tool("editor_tool_text", "Text", LucideIcons.Type.glyph()) { ed.panel = Panel.TextInput(null) },
+    Tool("editor_tool_watermark", "Watermark", LucideIcons.Layers.glyph()) { ed.panel = Panel.Watermark },
     Tool("editor_tool_captions", "Captions", LucideIcons.Captions.glyph(), enabled = ed.duration > 0) { ed.panel = Panel.Captions },
     Tool("editor_tool_files", "Files", LucideIcons.File.glyph()) { ed.submenu = Submenu.Files },
     Tool("editor_tool_blank", "Blank", LucideIcons.RectangleHorizontal.glyph()) { ed.addBlank() },
@@ -152,6 +153,7 @@ private fun canSplit(ed: EditorController, c: ClipInfo): Boolean {
 
 private fun clipTools(ed: EditorController, c: ClipInfo): List<Tool> {
     val split = Tool("editor_tool_split", "Split", LucideIcons.Scissors.glyph(), enabled = canSplit(ed, c)) { ed.split() }
+    val trim = Tool("editor_tool_trim", "Trim", LucideIcons.Replace.glyph()) { ed.panel = Panel.Trim }
     val delete = Tool("editor_tool_delete", "Delete", LucideIcons.Trash2.glyph()) { ed.delete() }
     val duplicate = Tool("editor_tool_duplicate", "Duplicate", LucideIcons.CopyPlus.glyph()) { ed.duplicate() }
     val replace = Tool("editor_tool_replace", "Replace", LucideIcons.Replace.glyph()) { ed.replaceSelected() }
@@ -168,6 +170,7 @@ private fun clipTools(ed: EditorController, c: ClipInfo): List<Tool> {
         Tool("editor_tool_color_wheels", "Wheels", LucideIcons.SwatchBook.glyph()) { ed.panel = Panel.ColorWheels },
         Tool("editor_tool_color_curves", "Curves", LucideIcons.ChartSpline.glyph()) { ed.panel = Panel.ColorCurves },
         Tool("editor_tool_lut", "LUT", LucideIcons.Layers.glyph()) { ed.panel = Panel.LutBrowser },
+        Tool("editor_tool_color_grading", "Color", LucideIcons.SwatchBook.glyph()) { ed.panel = Panel.ColorGrading },
         Tool("editor_tool_scopes", "Scopes", LucideIcons.ChartSpline.glyph()) { ed.panel = Panel.ScopeOverlay },
         Tool("editor_tool_proxy", "Proxy", LucideIcons.Gauge.glyph()) { ed.panel = Panel.Proxy },
         Tool("editor_tool_ducking", "Ducking", LucideIcons.ChartSpline.glyph()) { ed.panel = Panel.AudioDucking },
@@ -181,19 +184,19 @@ private fun clipTools(ed: EditorController, c: ClipInfo): List<Tool> {
         ClipKind.TEXT -> listOf(
             Tool("editor_tool_edit_text", "Edit text", LucideIcons.Keyboard.glyph()) { ed.panel = Panel.TextInput(c.id) },
             Tool("editor_tool_style", "Style", LucideIcons.Paintbrush.glyph()) { ed.panel = Panel.TextStyle },
-            split, delete, duplicate,
+            split, trim, delete, duplicate,
         )
         ClipKind.AUDIO -> listOfNotNull(
             if (c.speech) Tool("editor_tool_edit_speech", "Edit speech", LucideIcons.Speech.glyph()) { ed.panel = Panel.Speech(c.id) } else null,
-            split, delete,
+            split, trim, delete,
             Tool("editor_tool_volume", "Volume", (if (c.muted) LucideIcons.VolumeX else LucideIcons.Volume2).glyph()) { ed.panel = Panel.Volume },
             Tool("editor_tool_fade", "Fade", LucideIcons.ChartSpline.glyph()) { ed.panel = Panel.Fade },
             duplicate, replace,
         )
-        ClipKind.BLANK -> listOf(split, delete, duplicate, replace)
-        ClipKind.IMAGE -> listOf(split, delete) + picture + listOf(duplicate, replace)
+        ClipKind.BLANK -> listOf(split, trim, delete, duplicate, replace)
+        ClipKind.IMAGE -> listOf(split, trim, delete) + picture + listOf(duplicate, replace)
         ClipKind.VIDEO -> listOfNotNull(
-            split, delete,
+            split, trim, delete,
             Tool("editor_tool_retime_submenu", "Retime", LucideIcons.Timer.glyph()) { ed.submenu = Submenu.Retime },
             if (c.hasAudio) Tool("editor_tool_audio_submenu", "Audio", (if (c.muted) LucideIcons.VolumeX else LucideIcons.Volume2).glyph()) { ed.submenu = Submenu.ClipAudio } else null,
         ) + picture + listOf(duplicate, replace)
@@ -209,6 +212,7 @@ private fun captionTools(ed: EditorController, id: ULong) = listOf(
 private fun retimeTools(ed: EditorController, c: ClipInfo) = listOf(
     Tool("editor_tool_speed", "Speed", LucideIcons.Gauge.glyph(), active = ed.panel == Panel.Speed) { ed.panel = Panel.Speed },
     Tool("editor_tool_speed_ramp", "Ramp", LucideIcons.ChartSpline.glyph(), active = ed.panel == Panel.SpeedRamp) { ed.panel = Panel.SpeedRamp },
+    Tool("editor_tool_reverse", if (c.isReversed) "Reverse ON" else "Reverse", LucideIcons.Timer.glyph(), active = c.isReversed) { ed.toggleReverse() },
     Tool("editor_tool_freeze", "Freeze", LucideIcons.Snowflake.glyph(), enabled = ed.playhead >= c.start && ed.playhead < c.start + c.duration - ed.frameTicks) { ed.freeze() },
 )
 

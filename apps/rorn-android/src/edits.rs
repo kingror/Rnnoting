@@ -5,10 +5,11 @@
 //! along with it, whole.
 
 use rorn_engine::{EngineError, Session};
-use rorn_project::{ClipId, EffectInstance, ItemId, ParamValue, TrackBlendMode, TrackId, TrackItem, TrackKind, Transition, TransitionId};
+use rorn_project::{ClipId, EffectInstance, ItemId, Label, Marker, MarkerId, MarkerKind, ParamValue, TrackBlendMode, TrackId, TrackItem, TrackKind, Transition, TransitionId};
 use rorn_time::{FrameRate, Tick};
 use serde_json::{Value, json};
 
+use crate::editor::{AudioVolumeState, FadeDurations};
 use crate::model;
 use crate::{BatchAction, MobileError, presets};
 
@@ -25,6 +26,7 @@ pub(crate) const MAX_SPEED: f64 = 10.0;
 pub(crate) const MIN_TRANSITION: f64 = 0.1;
 pub(crate) const MAX_TRANSITION: f64 = 5.0;
 pub(crate) const DEFAULT_TRANSITION: f64 = 0.4;
+const MAX_ADDED_MARKERS: usize = 4_096;
 /// A clip can't be split closer to either end than this many frames.
 const SPLIT_MARGIN_FRAMES: i64 = 2;
 /// Motion Scale's upper bound (the parameter's range, in %).
@@ -576,6 +578,29 @@ pub(crate) fn set_speed(s: &mut Session, id: u64, speed: f64) -> Result<(), Mobi
     Ok(())
 }
 
+/// Reverse a video clip and its linked audio, if present. The renderer maps source frames and
+/// samples on demand, so this does not allocate a clip-sized reverse buffer.
+pub(crate) fn set_reverse(s: &mut Session, id: u64, reversed: bool) -> Result<(), MobileError> {
+    let (_, seq) = model::sequence(s)?;
+    let clip = model::find(seq, ClipId(id)).ok_or_else(|| MobileError::Command("That clip is no longer on the timeline.".into()))?;
+    if clip.kind != TrackKind::Video {
+        return Err(MobileError::Command("Only video clips can be reversed.".into()));
+    }
+    let link = clip.clip.link;
+    s.edit_sequence(if reversed { "Reverse clip" } else { "Play clip forward" }, |q, _, _| {
+        let video = q.video_tracks.iter_mut().flat_map(|track| track.items.iter_mut()).find(|item| item.id.0 == id).ok_or_else(|| other("clip gone"))?;
+        video.reverse = reversed;
+        if let Some(link) = link {
+            for audio in q.audio_tracks.iter_mut().flat_map(|track| track.items.iter_mut()).filter(|item| item.link == Some(link)) {
+                audio.reverse = reversed;
+            }
+        }
+        Ok(())
+    })?;
+    settle(s);
+    Ok(())
+}
+
 /// Insert a 4-second still of the frame at the playhead into the clip.
 pub(crate) fn freeze(s: &mut Session, id: u64) -> Result<u64, MobileError> {
     let (kind, track, c) = locate(s, id)?;
@@ -595,14 +620,10 @@ pub(crate) fn freeze(s: &mut Session, id: u64) -> Result<u64, MobileError> {
     Ok(held.unwrap_or(id))
 }
 
-fn db_of(volume: f64) -> f64 {
-    if !volume.is_finite() || volume <= 0.001 { SILENT_DB } else { 20.0 * volume.min(2.0).log10() }
-}
-
 /// Set a clip's volume (0.0 to 2.0). `merge` folds a slider drag into one undo step.
 pub(crate) fn set_volume(s: &mut Session, id: u64, volume: f64, merge: bool) -> Result<(), MobileError> {
     let a = sound_clip(s, id)?;
-    let db = db_of(volume);
+    let db = AudioVolumeState::new(volume, false).map_err(|error| MobileError::Command(error.to_string()))?.decibels();
     let key = format!("volume:{}", a.id.0);
     s.edit_sequence_as("Volume", merge.then_some(key.as_str()), |q, _, _| {
         let c = q.find_item_mut(a.id).map(|x| x.1).ok_or_else(|| other("clip gone"))?;
@@ -611,6 +632,21 @@ pub(crate) fn set_volume(s: &mut Session, id: u64, volume: f64, merge: bool) -> 
             p.value = rorn_project::ParamValue::Float(db);
             p.keyframes.clear();
         }
+        Ok(())
+    })?;
+    settle(s);
+    Ok(())
+}
+
+/// Set an audio track's mixer gain in linear units (0.0 to 2.0).
+pub(crate) fn set_track_volume(s: &mut Session, track: u64, volume: f64) -> Result<(), MobileError> {
+    let db = AudioVolumeState::new(volume, false).map_err(|error| MobileError::Command(error.to_string()))?.decibels();
+    s.edit_sequence("Track Volume", |q, _, _| {
+        let target = q.track_mut(TrackId(track)).ok_or_else(|| other("track gone"))?;
+        if target.kind != TrackKind::Audio {
+            return Err(other("track is not an audio track"));
+        }
+        target.volume_db = db;
         Ok(())
     })?;
     settle(s);
@@ -707,9 +743,8 @@ pub(crate) fn set_track_order(s: &mut Session, track: u64, z_index: i32) -> Resu
 pub(crate) fn set_fades(s: &mut Session, id: u64, fade_in: i64, fade_out: i64) -> Result<(), MobileError> {
     let a = sound_clip(s, id)?;
     let rate = s.sequence_rate();
-    let clamp = |t: i64| rate.snap(Tick(t.clamp(0, a.duration.0)));
-    let (fi, fo) = (clamp(fade_in), clamp(fade_out));
-    let (fi, fo) = if fi + fo > a.duration { (Tick(a.duration.0 / 2), Tick(a.duration.0 - a.duration.0 / 2)) } else { (fi, fo) };
+    let fades = FadeDurations::clamp(a.duration, fade_in, fade_out, rate).map_err(|error| MobileError::Command(error.to_string()))?;
+    let (fi, fo) = (fades.fade_in(), fades.fade_out());
     s.edit_sequence("Fade", |q, ctx, _| {
         let track = q.audio_tracks.iter().find(|t| t.items.iter().any(|c| c.id == a.id)).map(|t| t.id).ok_or_else(|| other("clip gone"))?;
         if let Some(t) = q.track_mut(track) {
@@ -730,6 +765,137 @@ pub(crate) fn set_fades(s: &mut Session, id: u64, fade_in: i64, fade_out: i64) -
         Ok(())
     })?;
     settle(s);
+    Ok(())
+}
+
+/// Add bounded sequence point markers in a single undo step.
+pub(crate) fn add_markers(s: &mut Session, times: Vec<i64>, name: &str) -> Result<Vec<u64>, MobileError> {
+    if times.len() > MAX_ADDED_MARKERS {
+        return Err(MobileError::Command("Too many markers were requested at once.".into()));
+    }
+    if name.trim().is_empty() || name.len() > 256 {
+        return Err(MobileError::Command("Marker names must contain 1–256 bytes.".into()));
+    }
+    if times.is_empty() {
+        return Ok(Vec::new());
+    }
+    let (_, sequence) = model::sequence(s)?;
+    let duration = sequence.duration().0;
+    let rate = s.sequence_rate();
+    let mut starts = Vec::with_capacity(times.len());
+    for time in times {
+        if time < 0 || time > duration {
+            return Err(MobileError::Command("A marker time is outside the sequence.".into()));
+        }
+        starts.push(rate.snap(Tick(time)).0.min(duration));
+    }
+    starts.sort_unstable();
+    starts.dedup();
+    let mut created = Vec::with_capacity(starts.len());
+    s.edit_sequence("Add Audio Drop Markers", |sequence, ctx, _| {
+        for start in starts {
+            let id = alloc(ctx);
+            sequence.markers.push(Marker {
+                id: MarkerId(id),
+                start: Tick(start),
+                duration: Tick::ZERO,
+                name: name.to_owned(),
+                comment: String::new(),
+                kind: MarkerKind::Comment,
+                color: Label::Caribbean,
+            });
+            created.push(id);
+        }
+        sequence.markers.sort_by_key(|marker| (marker.start, marker.id));
+        Ok(())
+    })?;
+    settle(s);
+    Ok(created)
+}
+
+/// Move a linked video-audio clip to its own audio lane while retaining the engine link ID.
+pub(crate) fn detach_video_audio(s: &mut Session, id: u64) -> Result<u64, MobileError> {
+    let (_, seq) = model::sequence(s)?;
+    let video = model::find(seq, ClipId(id))
+        .filter(|found| found.kind == TrackKind::Video)
+        .ok_or_else(|| MobileError::Command("Choose a video clip with audio to detach.".into()))?;
+    let state = model::video_audio_state(s, seq, &video)?;
+    let audio = model::sound_of(seq, &video).ok_or_else(|| MobileError::Command("This video has no linked audio.".into()))?;
+    if audio.track != 0 {
+        return Err(MobileError::Command("This video's audio is already on a standalone track.".into()));
+    }
+    let audio_id = audio.clip.id;
+    let link_id = audio.clip.link.ok_or_else(|| MobileError::Command("The audio clip is not linked to this video.".into()))?;
+    let start = audio.clip.start;
+    let end = audio.clip.end();
+
+    s.edit_group("Detach Audio", |s| {
+        let lane = free_lane_index(s, TrackKind::Audio, 1, None, start, end, None).map_err(|error| other(error.to_string()))?;
+        let (_, seq) = model::sequence(s).map_err(|error| other(error.to_string()))?;
+        let target_track = seq.audio_tracks.get(lane).ok_or_else(|| other("standalone audio track was not created"))?.id;
+        let planned = state.plan_detach(target_track.0).map_err(|error| other(error.to_string()))?;
+        if planned.current().audio_clip_id() != Some(audio_id.0) || planned.current().link_id() != Some(link_id) {
+            return Err(other("audio detach plan no longer matches the clip"));
+        }
+        s.edit_sequence("Detach Audio", |q, _, _| {
+            let source_index =
+                q.audio_tracks.iter().position(|track| track.items.iter().any(|clip| clip.id == audio_id)).ok_or_else(|| other("linked audio clip is gone"))?;
+            if q.audio_tracks.get(source_index).is_some_and(|track| track.id == target_track) {
+                return Err(other("audio is already on the destination track"));
+            }
+            let (clip, moved_transitions) = {
+                let source = q.audio_tracks.get_mut(source_index).ok_or_else(|| other("linked audio track is gone"))?;
+                let item_index = source.items.iter().position(|item| item.id == audio_id).ok_or_else(|| other("linked audio clip is gone"))?;
+                let clip = source.items.remove(item_index);
+                let mut transitions = Vec::new();
+                source.transitions.retain(|transition| {
+                    let belongs = transition.from == Some(audio_id) || transition.to == Some(audio_id);
+                    if belongs {
+                        transitions.push(transition.clone());
+                    }
+                    !belongs
+                });
+                (clip, transitions)
+            };
+            if clip.link != Some(link_id) {
+                return Err(other("the video-audio link changed during detach"));
+            }
+            let destination = q.track_mut(target_track).ok_or_else(|| other("standalone audio track is gone"))?;
+            destination.items.push(clip);
+            destination.transitions.extend(moved_transitions);
+            destination.sort();
+            Ok(())
+        })?;
+        Ok(audio_id.0)
+    })?;
+    settle(s);
+    select_one(s, Some(audio_id.0))?;
+    Ok(audio_id.0)
+}
+
+/// Remove the linked audio clip from the timeline; source media metadata is left untouched and the
+/// engine edit is undoable.
+pub(crate) fn strip_video_audio(s: &mut Session, id: u64) -> Result<(), MobileError> {
+    let (_, seq) = model::sequence(s)?;
+    let video = model::find(seq, ClipId(id))
+        .filter(|found| found.kind == TrackKind::Video)
+        .ok_or_else(|| MobileError::Command("Choose a video clip to strip.".into()))?;
+    let state = model::video_audio_state(s, seq, &video)?;
+    let plan = state.plan_strip().map_err(|error| MobileError::Command(error.to_string()))?;
+    let audio_id = plan.before().audio_clip_id().ok_or_else(|| MobileError::Command("This video has no linked audio.".into()))?;
+    let video_id = video.clip.id.0;
+    s.edit_sequence("Strip Video Audio", |sequence, _, _| {
+        let track = sequence
+            .audio_tracks
+            .iter_mut()
+            .find(|track| track.items.iter().any(|clip| clip.id.0 == audio_id))
+            .ok_or_else(|| other("linked audio clip is gone"))?;
+        track.items.retain(|clip| clip.id.0 != audio_id);
+        track.transitions.retain(|transition| transition.from.is_none_or(|clip| clip.0 != audio_id) && transition.to.is_none_or(|clip| clip.0 != audio_id));
+        Ok(())
+    })?;
+    settle(s);
+    select_one(s, Some(video_id))?;
     Ok(())
 }
 

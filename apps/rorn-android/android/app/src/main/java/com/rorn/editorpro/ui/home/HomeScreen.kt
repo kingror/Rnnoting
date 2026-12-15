@@ -1,6 +1,13 @@
 package com.rorn.editorpro.ui.home
 
 import android.graphics.BitmapFactory
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -38,6 +45,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -48,8 +56,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -58,6 +70,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rorn.editorpro.engine.ProjectEntry
+import com.rorn.editorpro.R
 import com.rorn.editorpro.ui.AppViewModel
 import com.rorn.editorpro.ui.Fc
 import com.rorn.editorpro.ui.FcDialog
@@ -120,6 +133,31 @@ fun HomeScreen(vm: AppViewModel) {
         }
     }
     vm.renaming?.let { RenameDialog(vm, it) }
+    if (vm.blankCanvasChooser) {
+        FcDialog(
+            "Choose canvas",
+            "Create",
+            {
+                vm.blankCanvasChooser = false
+                vm.newBlank(vm.defaultCanvasRatio)
+            },
+            { vm.blankCanvasChooser = false },
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("16:9", "9:16", "1:1").forEach { ratio ->
+                    Box(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                            .background(if (vm.defaultCanvasRatio == ratio) Fc.Accent.copy(alpha = 0.16f) else Fc.Raised)
+                            .border(1.dp, if (vm.defaultCanvasRatio == ratio) Fc.Accent else Fc.Hairline, RoundedCornerShape(12.dp))
+                            .clickable(role = Role.Button) { vm.updateDefaultCanvasRatio(ratio) }
+                            .padding(horizontal = 12.dp, vertical = 12.dp),
+                    ) {
+                        Text(ratio, style = FcType.Label, color = if (vm.defaultCanvasRatio == ratio) Fc.AccentLight else Fc.Body)
+                    }
+                }
+            }
+        }
+    }
     vm.deleting?.let { p ->
         FcDialog("“${p.name}”?", "Delete", { vm.delete(p) }, { vm.deleting = null }, destructive = true) {
             Text("The project will be deleted from this phone.", style = FcType.Body, color = Fc.Body)
@@ -129,39 +167,58 @@ fun HomeScreen(vm: AppViewModel) {
 
 @Composable
 private fun HomeTopBar(vm: AppViewModel) {
-    var menu by remember { mutableStateOf(false) }
-    var aspect by remember { mutableStateOf("16:9") }
-    var aspectMenu by remember { mutableStateOf(false) }
+    var brandEntered by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { brandEntered = true }
+    val entrance by animateFloatAsState(
+        targetValue = if (brandEntered) 1f else 0f,
+        animationSpec = tween(650, easing = FastOutSlowInEasing),
+        label = "homeBrandEntrance",
+    )
+    val motion = rememberInfiniteTransition(label = "homeBrandGlow")
+    val glow by motion.animateFloat(
+        initialValue = 0.12f,
+        targetValue = 0.3f,
+        animationSpec = infiniteRepeatable(tween(2600, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "homeBrandGlowPulse",
+    )
     Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp).testTag("home_screen_top_bar"), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-            Text("RORN", style = FcType.Header, color = Fc.Title)
+        Box(Modifier.width(128.dp).height(48.dp), contentAlignment = Alignment.CenterStart) {
+            Text(
+                "RORN",
+                Modifier.graphicsLayer {
+                    alpha = entrance
+                    translationX = (entrance - 1f) * 8.dp.toPx()
+                    scaleX = 0.96f + 0.04f * entrance
+                    scaleY = 0.96f + 0.04f * entrance
+                },
+                style = FcType.Header.copy(shadow = Shadow(Fc.Accent.copy(alpha = glow), Offset.Zero, 10f)),
+                color = Fc.Title,
+                maxLines = 1,
+                softWrap = false,
+            )
         }
         Spacer(Modifier.weight(1f))
-        Box {
-            FcIconButton(LucideIcons.Ratio.glyph(), "Aspect ratio $aspect", { aspectMenu = true }, size = 48.dp)
-            DropdownMenu(aspectMenu, { aspectMenu = false }, containerColor = Fc.Panel, shape = RoundedCornerShape(12.dp)) {
-                listOf("16:9", "9:16", "1:1", "4:5").forEach { ratio ->
-                    DropdownMenuItem(
-                        text = { Text(ratio, style = FcType.Label, color = if (ratio == aspect) Fc.Accent else Fc.Body) },
-                        onClick = { aspect = ratio; aspectMenu = false },
-                    )
-                }
-            }
+        FcIconButton(
+            LucideIcons.Download.glyph(),
+            "Export history",
+            { vm.openExportHistory() },
+            size = 48.dp,
+            modifier = Modifier.testTag("home_export_history"),
+        )
+        Box(
+            Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button) { vm.toggleTheme() }
+                .testTag("home_theme_button").semantics { contentDescription = "Themes" },
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(painterResource(R.drawable.ic_theme), null, Modifier.size(24.dp))
         }
-        Box {
-            FcIconButton(LucideIcons.Ellipsis.glyph(), "More options", { menu = true }, size = 48.dp, modifier = Modifier.testTag("more_options"))
-            DropdownMenu(menu, { menu = false }, containerColor = Fc.Panel, shape = RoundedCornerShape(12.dp)) {
-                DropdownMenuItem(
-                    text = { Text("Settings", style = FcType.Label, color = Fc.Body) },
-                    leadingIcon = { GlyphIcon(LucideIcons.Settings.glyph(), Fc.Icon, size = 20.dp) },
-                    onClick = { menu = false; vm.show(Screen.Settings) },
-                )
-                    DropdownMenuItem(
-                        text = { Text("Theme: ${vm.themeMode.name.lowercase()}", style = FcType.Label, color = Fc.Body) },
-                        onClick = { menu = false; vm.toggleTheme() },
-                    )
-            }
-        }
+        FcIconButton(
+            LucideIcons.Settings.glyph(),
+            "Settings",
+            { vm.show(Screen.Settings) },
+            size = 48.dp,
+            modifier = Modifier.testTag("more_options"),
+        )
     }
 }
 
@@ -185,6 +242,7 @@ private fun QuickTile(glyph: Glyph, label: String, tag: String, onClick: () -> U
 /** A project's length on its card: whole seconds rounded up (":07", "1:05", "1:02:03"). */
 fun cardDuration(ticks: Long): String {
     val s = (ticks + TPS - 1) / TPS
+    if (ticks <= 0 || s <= 0) return "—"
     val h = s / 3600
     val m = (s / 60) % 60
     val sec = s % 60
@@ -236,6 +294,7 @@ private fun ProjectCard(vm: AppViewModel, p: ProjectEntry) {
                     GlyphIcon(LucideIcons.Ellipsis.glyph(), Fc.Title, size = 18.dp)
                 }
                 DropdownMenu(menu, { menu = false }, containerColor = Fc.Panel, shape = RoundedCornerShape(12.dp)) {
+                    DropdownMenuItem(text = { Text("Open", style = FcType.Label, color = Fc.Body) }, leadingIcon = { GlyphIcon(LucideIcons.Film.glyph(), Fc.Icon, size = 20.dp) }, onClick = { menu = false; vm.openProject(p) })
                     DropdownMenuItem(text = { Text("Rename", style = FcType.Label, color = Fc.Body) }, leadingIcon = { GlyphIcon(LucideIcons.Pencil.glyph(), Fc.Icon, size = 20.dp) }, onClick = { menu = false; vm.renaming = p })
                     DropdownMenuItem(text = { Text("Duplicate", style = FcType.Label, color = Fc.Body) }, leadingIcon = { GlyphIcon(LucideIcons.CopyPlus.glyph(), Fc.Icon, size = 20.dp) }, onClick = { menu = false; vm.duplicate(p) })
                     DropdownMenuItem(text = { Text("Delete", style = FcType.Label, color = Fc.Negative) }, leadingIcon = { GlyphIcon(LucideIcons.Trash2.glyph(), Fc.Negative, size = 20.dp) }, onClick = { menu = false; vm.deleting = p })

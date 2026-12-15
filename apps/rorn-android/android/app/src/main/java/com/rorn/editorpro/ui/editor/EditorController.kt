@@ -17,15 +17,21 @@ import com.rorn.editorpro.core.CaptionStatus
 import com.rorn.editorpro.core.BatchAction
 import com.rorn.editorpro.core.ClipInfo
 import com.rorn.editorpro.core.ClipKind
+import com.rorn.editorpro.core.DecoderMode
+import com.rorn.editorpro.core.EditorSettings
 import com.rorn.editorpro.core.LaneKind
 import com.rorn.editorpro.core.MobileSession
 import com.rorn.editorpro.core.Renderer
+import com.rorn.editorpro.core.SafeZonePreset
 import com.rorn.editorpro.core.SessionStatus
 import com.rorn.editorpro.core.SpeechAudio
 import com.rorn.editorpro.core.SpeechSettings
 import com.rorn.editorpro.core.TextStyle
 import com.rorn.editorpro.core.TimelineInfo
 import com.rorn.editorpro.core.TransitionInfo
+import com.rorn.editorpro.core.ghostFramePair
+import com.rorn.editorpro.core.suggestAudioPeakMarkers
+import com.rorn.editorpro.core.decoderModeSupportsCodec
 import com.rorn.editorpro.engine.Engine
 import com.rorn.editorpro.engine.ProjectEntry
 import com.rorn.editorpro.engine.Projects
@@ -45,6 +51,7 @@ import kotlinx.coroutines.withContext
 sealed interface Panel {
     data object Speed : Panel
     data object SpeedRamp : Panel
+    data object Trim : Panel
     data object Volume : Panel
     data object Fade : Panel
     data object Opacity : Panel
@@ -55,6 +62,7 @@ sealed interface Panel {
     /** Typing text: a new clip ([clip] empty), editing one, or a caption's words ([caption]). */
     data class TextInput(val clip: ULong?, val caption: ULong? = null) : Panel
     data object TextStyle : Panel
+    data object Watermark : Panel
     data object AspectRatio : Panel
     data object Voiceover : Panel
     /** Captions: make them, and their look. */
@@ -72,9 +80,11 @@ sealed interface Panel {
     data object ColorWheels : Panel
     data object ColorCurves : Panel
     data object LutBrowser : Panel
+    data object ColorGrading : Panel
     data object ScopeOverlay : Panel
     data object Proxy : Panel
     data object AudioDucking : Panel
+    data object EditorSettings : Panel
 }
 
 /** The tool bar's submenus. */
@@ -83,12 +93,15 @@ enum class Submenu { None, Retime, ClipAudio, AddAudio, Files }
 /** What the editor needs from the rest of the app. */
 interface EditorHost {
     fun tell(message: String)
+    fun autoSaveDrafts(): Boolean
     /** Ask the user for media: [kind] picks the picker; [onPicked] gets what they chose. */
     fun pick(kind: PickKind, onPicked: (List<Uri>) -> Unit)
     fun close()
     fun export()
     /** Ask for the microphone; [onGranted] runs once it may be used. */
     fun requestMicrophone(onGranted: () -> Unit)
+    fun editorSettings(): EditorSettings
+    fun saveEditorSettings(settings: EditorSettings)
 }
 
 enum class PickKind { PhotosAndVideos, FilesVisual, FilesAudio, ReplaceVisual, ExtractAudioVideo, LutFile }
@@ -140,11 +153,18 @@ class EditorController(
     /** Clips selected for a single atomic batch edit. */
     var batchSelection by mutableStateOf<Set<ULong>>(emptySet())
     var batchMode by mutableStateOf(false)
-    var proxiesEnabled by mutableStateOf(false)
+    var proxyEnabledState by mutableStateOf(false)
+        private set
+    var settings by mutableStateOf(host.editorSettings())
+        private set
+    var ghostPicture by mutableStateOf<ImageBitmap?>(null)
+        private set
+    var suggestedAudioMarkers by mutableStateOf<List<Long>>(emptyList())
         private set
 
     val media = MediaCache(engine, scope)
     private var renderer: Renderer? = null
+    private var lastGhostFrameTime: Long? = null
     private val player = Player()
     private var playJob: Job? = null
     private var saveJob: Job? = null
@@ -178,6 +198,11 @@ class EditorController(
             val id = timeline?.selected ?: return null
             return timeline?.lanes?.firstNotNullOfOrNull { l -> l.clips.firstOrNull { it.id == id } }
         }
+
+    val selectedCodecUnsupported: Boolean
+        get() = selectedClip?.takeIf { it.kind == ClipKind.VIDEO }?.let {
+            !decoderModeSupportsCodec(settings.decoderMode, it.videoCodec)
+        } ?: false
 
     /** The selected caption (picked here, not in the engine: captions aren't clips). */
     var selectedCaption by mutableStateOf<ULong?>(null)
@@ -225,9 +250,73 @@ class EditorController(
     }
 
     private suspend fun newRenderer() {
-        val r = runCatching { engine.command { renderer() } }.getOrNull() ?: return
+        val r = runCatching { engine.command { rendererWithMode(settings.decoderMode) } }
+            .getOrElse {
+                host.tell(it.userMessage)
+                return
+            }
         renderer = r
+        lastGhostFrameTime = null
         media.renderer = r
+    }
+
+    fun updateSettings(updated: EditorSettings) {
+        val decoderChanged = settings.decoderMode != updated.decoderMode
+        settings = updated
+        host.saveEditorSettings(updated)
+        lastGhostFrameTime = null
+        scope.launch {
+            if (decoderChanged) newRenderer()
+            requestFrame(playhead, draft = false)
+        }
+    }
+
+    fun toggleCleanSlate() = updateSettings(settings.copy(cleanSlate = !settings.cleanSlate))
+
+    fun setDecoderMode(mode: DecoderMode) = updateSettings(settings.copy(decoderMode = mode))
+
+    fun setOnionSkin(enabled: Boolean) = updateSettings(settings.copy(onionSkin = enabled))
+
+    fun setSafeZones(enabled: Boolean) = updateSettings(settings.copy(safeZones = enabled))
+
+    fun setSafeZonePreset(preset: SafeZonePreset) = updateSettings(settings.copy(safeZonePreset = preset))
+
+    fun suggestAudioDropMarkers() {
+        val clip = selectedClip ?: return
+        if (!clip.hasAudio || clip.mediaDuration <= 0L || clip.duration <= 0L) return
+        val r = renderer ?: return
+        scope.launch {
+            try {
+                val sourceStart = clip.sourceIn.coerceIn(0L, clip.mediaDuration)
+                val sourceSpan = if (clip.speedRampSourceDuration > 0L) {
+                    clip.speedRampSourceDuration
+                } else {
+                    (clip.duration.toDouble() * clip.speed.coerceIn(0.1, 10.0)).toLong().coerceAtLeast(1L)
+                }
+                val sourceEnd = sourceStart + sourceSpan.coerceAtMost(clip.mediaDuration - sourceStart)
+                if (sourceEnd <= sourceStart) {
+                    host.tell("This clip has no readable audio range.")
+                    return@launch
+                }
+                val peaks = withContext(engine.thumbnails) {
+                    r.peaks(clip.item, sourceStart, sourceEnd, 4_000u)
+                }
+                val offsets = engine.command {
+                    suggestAudioPeakMarkers(peaks.toList(), clip.duration, TimelineMath.tickOfFrame(12, rateNum, rateDen).coerceAtLeast(1L), 0.72f)
+                }
+                suggestedAudioMarkers = offsets.map { offset -> (clip.start + offset).coerceAtMost(duration) }.distinct().sorted()
+                if (suggestedAudioMarkers.isEmpty()) host.tell("No prominent audio peaks were found.")
+            } catch (e: Exception) {
+                host.tell(e.userMessage)
+            }
+        }
+    }
+
+    fun applySuggestedAudioMarkers() {
+        val markers = suggestedAudioMarkers
+        if (markers.isEmpty()) return
+        edit { addMarkers(markers, "Audio drop") }
+        suggestedAudioMarkers = emptyList()
     }
 
     /** Re-read the timeline after an edit; a new revision gets a new renderer and a save. */
@@ -247,6 +336,7 @@ class EditorController(
 
     private fun scheduleSave() {
         saveJob?.cancel()
+        if (!host.autoSaveDrafts()) return
         saveJob = scope.launch {
             delay(400)
             save()
@@ -450,17 +540,49 @@ class EditorController(
         frameRequests.filterNotNull().collect { req ->
             val r = renderer ?: return@collect
             val side = if (req.draft && playing) (previewSide * 3 / 4).coerceAtLeast(160) else previewSide
-            val frame = withContext(engine.preview) { runCatching { r.frame(req.time, side.toUInt(), req.draft, null) }.getOrNull() } ?: return@collect
+            val frame = withContext(engine.preview) {
+                runCatching {
+                    if (settings.cleanSlate) r.frameCleanSlate(req.time, side.toUInt(), req.draft, null) else r.frame(req.time, side.toUInt(), req.draft, null)
+                }.getOrNull()
+            } ?: return@collect
             val bmp = frame.intoBitmap(bitmaps[nextBitmap]) ?: return@collect
             bitmaps[nextBitmap] = bmp
             nextBitmap = 1 - nextBitmap
             picture = bmp.asImageBitmap()
+            renderGhostFrame(r, req.time)
             // a draft that is still the newest wish is redrawn properly once things settle
             if (req.draft && !playing && frameRequests.value?.seq == req.seq) {
                 delay(120)
                 if (frameRequests.value?.seq == req.seq && !playing) requestFrame(req.time, draft = false)
             }
         }
+    }
+
+    private suspend fun renderGhostFrame(r: Renderer, time: Long) {
+        if (!settings.onionSkin || settings.cleanSlate) {
+            ghostPicture = null
+            lastGhostFrameTime = null
+            return
+        }
+        val cuts = mainClips.flatMap { listOf(it.start, it.start + it.duration) }
+        val cut = cuts.minByOrNull { cutTime -> kotlin.math.abs(cutTime - time) }
+        val tolerance = (frameTicks * 2L).coerceAtLeast(1L)
+        if (cut == null || kotlin.math.abs(cut - time) > tolerance) {
+            ghostPicture = null
+            lastGhostFrameTime = null
+            return
+        }
+        val pair = runCatching { ghostFramePair(cut, frameTicks, duration) }.getOrNull() ?: return
+        val sample = if (time < cut) pair.afterTime else pair.beforeTime
+        if (sample == null || sample == lastGhostFrameTime) return
+        val side = previewSide.coerceIn(160, 1280).toUInt()
+        val frame = withContext(engine.preview) {
+            runCatching {
+                r.frame(sample, side, true, null)
+            }.getOrNull()
+        } ?: return
+        lastGhostFrameTime = sample
+        ghostPicture = frame.intoBitmap(null)?.asImageBitmap()
     }
 
     // ---- adding media ----
@@ -561,6 +683,9 @@ class EditorController(
     fun setSpeed(speed: Double, done: Boolean) = withSelected { c ->
         if (done) edit { setSpeed(c.id, speed) }
     }
+    fun toggleReverse() = withSelected { c ->
+        if (c.kind == ClipKind.VIDEO) edit { setReverse(c.id, !c.isReversed) }
+    }
     fun setSpeedRamp(points: List<com.rorn.editorpro.core.SpeedRampKnot>) = withSelected { c ->
         edit { setSpeedRamp(c.id, points) }
     }
@@ -625,7 +750,7 @@ class EditorController(
     fun setProxiesEnabled(enabled: Boolean) {
         scope.launch {
             runCatching { engine.command { setProxiesEnabled(enabled) } }
-                .onSuccess { proxiesEnabled = it }
+                .onSuccess { proxyEnabledState = it }
                 .onFailure { host.tell(it.userMessage) }
         }
     }
@@ -702,10 +827,82 @@ class EditorController(
 
     fun setAspect(num: Int, den: Int) = edit { setAspect(num.toUInt(), den.toUInt()) }
 
+    fun setFraming(mode: String) {
+        val c = selectedClip ?: return
+        scope.launch {
+            val current = placementOf(c.id) ?: return@launch
+            val scale = when (mode) {
+                "Fill" -> current.scale * 1.25
+                "Crop" -> current.scale * 1.15
+                else -> 1.0
+            }
+            setPlacement(c.id, com.rorn.editorpro.core.Placement(current.x, current.y, current.width, current.height, scale, current.rotation), false)
+        }
+    }
+
     // ---- text ----
 
     fun addText(text: String) = edit { addText(text) }
     fun setText(clip: ULong, text: String) = edit { setText(clip, text) }
+
+    var watermarkTextId by mutableStateOf<ULong?>(null)
+        private set
+    var watermarkImageId by mutableStateOf<ULong?>(null)
+        private set
+
+    fun addTextWatermark(text: String, style: TextStyle, placement: com.rorn.editorpro.core.Placement? = null) {
+        scope.launch {
+            try {
+                val id = engine.command { addText(text) } ?: return@launch
+                engine.command { setTextStyle(id, style, false, false) }
+                watermarkTextId = id
+                if (placement != null) engine.command { setPlacement(id, placement.x, placement.y, placement.scale, placement.rotation, false) }
+                refresh()
+            } catch (e: Exception) {
+                host.tell(e.userMessage)
+            }
+        }
+    }
+
+    fun pickWatermarkImage(onPicked: (Uri) -> Unit) {
+        host.pick(PickKind.ReplaceVisual) { uris ->
+            uris.firstOrNull()?.let(onPicked)
+        }
+    }
+
+    fun addImageWatermark(uri: Uri, scale: Double, opacity: Double, x: Double, y: Double) {
+        scope.launch {
+            busy = "Adding watermark…"
+            try {
+                val path = withContext(Dispatchers.IO) { projects.importUri(project, uri).absolutePath }
+                val ids = engine.command { addOverlayMedia(listOf(path)) }
+                val id = ids.firstOrNull()
+                if (id != null) {
+                    engine.command {
+                        setOpacity(id, opacity, false, false)
+                        val p = placement(id)
+                        setPlacement(id, x, y, p.scale * scale, p.rotation, false)
+                    }
+                    watermarkImageId = id
+                }
+            } catch (e: Exception) {
+                host.tell(e.userMessage)
+            } finally {
+                busy = null
+                refresh()
+            }
+        }
+    }
+
+    fun clearWatermarks() {
+        val ids = listOfNotNull(watermarkTextId, watermarkImageId)
+        if (ids.isEmpty()) return
+        edit {
+            ids.forEach { deleteClip(it) }
+        }
+        watermarkTextId = null
+        watermarkImageId = null
+    }
 
     suspend fun textStyle(clip: ULong): TextStyle? = runCatching { engine.command { textStyle(clip) } }.getOrNull()
 

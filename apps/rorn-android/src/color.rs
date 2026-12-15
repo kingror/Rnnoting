@@ -28,8 +28,11 @@ pub(crate) fn set_wheel(s: &mut Session, clip: u64, wheel: &str, red: f64, green
         "lift" | "shadows" => "wheel_shadows",
         "gamma" | "midtones" => "wheel_midtones",
         "gain" | "highlights" => "wheel_highlights",
-        _ => "wheel_midtones",
+        _ => return Err(MobileError::Command(format!("Unknown color wheel `{wheel}`."))),
     };
+    if ![red, green, blue].into_iter().all(f64::is_finite) {
+        return Err(MobileError::Command("Color wheel values must be finite.".into()));
+    }
     let value = json!([red.clamp(-1.0, 1.0), green.clamp(-1.0, 1.0), blue.clamp(-1.0, 1.0)]);
     edits::ex(s, "effects.setParam", json!({
         "clip": clip,
@@ -59,7 +62,8 @@ pub(crate) fn set_look(s: &mut Session, clip: u64, lut: &str) -> Result<(), Mobi
 
 pub(crate) fn read_scopes(s: &mut Session) -> Result<String, MobileError> {
     let result = edits::ex(s, "scopes.read", json!({
-        "scopes": ["waveform", "histogram", "vectorscopeYuv"],
+        "scopes": ["waveform", "parade", "histogram", "vectorscopeYuv"],
+        "paradeType": "rgb",
         "columns": 16,
         "peaks": 8,
         "scale": 0.5,

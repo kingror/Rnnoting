@@ -23,10 +23,10 @@ pub struct KeyframeInfo {
     pub curve: String,
 }
 
-fn param_mut<'a>(
-    c: &'a mut rorn_project::TrackItem,
+fn param_mut(
+    c: &mut rorn_project::TrackItem,
     property: KeyframeProperty,
-) -> Result<&'a mut rorn_project::Param, MobileError> {
+) -> Result<&mut rorn_project::Param, MobileError> {
     match property {
         KeyframeProperty::PositionX | KeyframeProperty::PositionY | KeyframeProperty::Scale | KeyframeProperty::Rotation => {
             let effect = c.effects.iter_mut().find(|e| e.effect == "motion")
@@ -35,7 +35,7 @@ fn param_mut<'a>(
                 KeyframeProperty::PositionX | KeyframeProperty::PositionY => "position",
                 KeyframeProperty::Scale => "scale",
                 KeyframeProperty::Rotation => "rotation",
-                _ => unreachable!(),
+                _ => return Err(MobileError::Command("This property is not a motion property.".into())),
             };
             effect.param_mut(id).ok_or_else(|| MobileError::Command("This property is unavailable.".into()))
         }

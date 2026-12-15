@@ -25,6 +25,7 @@ use rorn_time::{TICKS_PER_SECOND, Tick};
 use serde_json::{Value, json};
 
 pub mod edits;
+pub mod editor;
 pub mod export;
 pub mod model;
 pub mod placement;
@@ -52,6 +53,8 @@ use keyframe::KeyframeProperty;
 use interpolation::KeyframeCurve;
 use speed_ramp::SpeedRampKnot;
 use masking::MaskShape;
+
+pub use editor::*;
 
 uniffi::setup_scaffolding!();
 
@@ -206,6 +209,31 @@ pub fn frame_size_for(num: u32, den: u32) -> Vec<u32> {
     vec![w, h]
 }
 
+#[uniffi::export]
+pub fn default_editor_settings() -> EditorSettings {
+    EditorSettings::default()
+}
+
+#[uniffi::export]
+pub fn decoder_mode_supports_codec(mode: DecoderMode, codec: String) -> bool {
+    editor::decoder_mode_supports_codec(mode, &codec)
+}
+
+#[uniffi::export]
+pub fn ghost_frame_pair(cut_time: i64, frame_ticks: i64, duration: i64) -> Result<GhostFramePair, MobileError> {
+    GhostFramePair::at_cut(cut_time, frame_ticks, duration).map_err(|error| MobileError::Command(error.to_string()))
+}
+
+#[uniffi::export]
+pub fn safe_zone_guides(preset: SafeZonePreset, width: u32, height: u32) -> Result<Vec<SafeZoneRegion>, MobileError> {
+    safe_zone_regions(preset, width, height).map(|regions| regions.to_vec()).map_err(|error| MobileError::Command(error.to_string()))
+}
+
+#[uniffi::export]
+pub fn suggest_audio_peak_markers(peaks: Vec<f32>, duration: i64, minimum_spacing: i64, threshold: f32) -> Result<Vec<i64>, MobileError> {
+    suggest_peak_markers(&peaks, duration, minimum_spacing, threshold).map_err(|error| MobileError::Command(error.to_string()))
+}
+
 /// The engine session for one app process.
 #[derive(uniffi::Object)]
 pub struct MobileSession {
@@ -354,9 +382,40 @@ impl MobileSession {
         model::timeline(&self.lock())
     }
 
+    /// Add point markers in one undoable edit. Times are ticks and are snapped to sequence frames.
+    pub fn add_markers(&self, times: Vec<i64>, name: String) -> Result<Vec<u64>, MobileError> {
+        edits::add_markers(&mut self.lock(), times, &name)
+    }
+
+    /// Stable track IDs, semantic role badges and lock/visibility/audio state.
+    pub fn track_identities(&self) -> Result<Vec<model::TrackIdentity>, MobileError> {
+        let session = self.lock();
+        let (_, sequence) = model::sequence(&session)?;
+        Ok(model::track_identities(sequence))
+    }
+
+    /// Resolve a clip's track, role, source and linked owner.
+    pub fn clip_ownership(&self, clip: u64) -> Result<model::ClipOwnership, MobileError> {
+        let session = self.lock();
+        let (_, sequence) = model::sequence(&session)?;
+        model::clip_ownership(sequence, rorn_project::ClipId(clip)).ok_or_else(|| MobileError::Command("That clip is no longer on the timeline.".into()))
+    }
+
+    /// Resolve either side of a video/audio link to the same pair record.
+    pub fn linked_video_audio(&self, clip: u64) -> Result<Option<model::LinkedVideoAudio>, MobileError> {
+        let session = self.lock();
+        let (_, sequence) = model::sequence(&session)?;
+        Ok(model::linked_video_audio(sequence, rorn_project::ClipId(clip)))
+    }
+
     /// A snapshot for drawing and playing the timeline as it is now.
     pub fn renderer(&self) -> Result<Arc<Renderer>, MobileError> {
         Ok(Arc::new(Renderer::of(&self.lock())?))
+    }
+
+    /// A preview renderer configured with the explicitly selected codec preference.
+    pub fn renderer_with_mode(&self, mode: DecoderMode) -> Result<Arc<Renderer>, MobileError> {
+        Ok(Arc::new(Renderer::of_with_mode(&self.lock(), mode)?))
     }
 
     /// Import media files (paths in the app's storage) into the project.
@@ -559,6 +618,10 @@ impl MobileSession {
         self.main_edit(|s| edits::set_speed(s, clip, speed))
     }
 
+    pub fn set_reverse(&self, clip: u64, reversed: bool) -> Result<(), MobileError> {
+        self.main_edit(|s| edits::set_reverse(s, clip, reversed))
+    }
+
     /// Set a source-progress curve in one undoable edit; an empty curve resets to constant 1×.
     pub fn set_speed_ramp(&self, clip: u64, points: Vec<SpeedRampKnot>) -> Result<(), MobileError> {
         self.main_edit(|s| speed_ramp::set(s, clip, points))
@@ -570,6 +633,10 @@ impl MobileSession {
 
     pub fn set_volume(&self, clip: u64, volume: f64, merge: bool) -> Result<(), MobileError> {
         edits::set_volume(&mut self.lock(), clip, volume, merge)
+    }
+
+    pub fn set_track_volume(&self, track: u64, volume: f64) -> Result<(), MobileError> {
+        edits::set_track_volume(&mut self.lock(), track, volume)
     }
 
     pub fn set_muted(&self, clip: u64, muted: bool) -> Result<(), MobileError> {
@@ -717,6 +784,16 @@ impl MobileSession {
 
     pub fn extract_audio(&self, clip: u64) -> Result<u64, MobileError> {
         edits::extract_audio(&mut self.lock(), clip)
+    }
+
+    /// Move the linked source audio onto a standalone lane without losing its A/V link ID.
+    pub fn detach_video_audio(&self, clip: u64) -> Result<u64, MobileError> {
+        edits::detach_video_audio(&mut self.lock(), clip)
+    }
+
+    /// Remove the linked audio clip from the timeline; undo restores it.
+    pub fn strip_video_audio(&self, clip: u64) -> Result<(), MobileError> {
+        edits::strip_video_audio(&mut self.lock(), clip)
     }
 
     pub fn set_filter(&self, clip: u64, filter: String, amount: f64, merge: bool, all: bool) -> Result<(), MobileError> {

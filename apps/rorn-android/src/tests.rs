@@ -141,6 +141,21 @@ fn chroma_key_parameter_edits_ensure_one_enabled_ultra_key() {
 }
 
 #[test]
+fn color_wheels_validate_inputs_and_mobile_scopes_include_rgb_parade() {
+    let (m, _d, ids) = two_clips();
+    let clip = ids[0];
+    m.apply_lumetri(clip).unwrap();
+    m.set_lumetri_wheel(clip, "lift".into(), 0.2, -0.3, 0.1).unwrap();
+    assert!(m.set_lumetri_wheel(clip, "unknown".into(), 0.0, 0.0, 0.0).is_err());
+    assert!(m.set_lumetri_wheel(clip, "gain".into(), f64::NAN, 0.0, 0.0).is_err());
+
+    let scopes: serde_json::Value = serde_json::from_str(&m.read_scopes().unwrap()).unwrap();
+    for channel in ["R", "G", "B"] {
+        assert!(scopes["parade"]["traces"][channel].is_array(), "missing {channel} parade trace");
+    }
+}
+
+#[test]
 fn the_media_a_project_starts_with_cannot_be_undone_away() {
     let (m, _d, ids) = two_clips();
     m.forget_history();
@@ -284,6 +299,31 @@ fn speed_changes_the_length_and_ripples_the_main_track() {
 }
 
 #[test]
+fn reverse_toggles_a_video_and_its_linked_audio_without_changing_duration() {
+    let (m, _d, ids) = two_clips();
+    let before = main_clips(&m)[0].clone();
+    assert!(!before.is_reversed);
+
+    m.set_reverse(ids[0], true).unwrap();
+    let reversed = main_clips(&m)[0].clone();
+    assert!(reversed.is_reversed);
+    assert_eq!(reversed.duration, before.duration);
+    let session = m.lock();
+    let seq = session.active_sequence().unwrap();
+    let audio = seq.audio_tracks.iter().flat_map(|track| track.items.iter()).find(|item| item.id.0 == reversed.audio_clip.unwrap()).unwrap();
+    assert!(audio.reverse);
+    drop(session);
+
+    m.undo();
+    assert!(!main_clips(&m)[0].is_reversed);
+    m.redo();
+    assert!(main_clips(&m)[0].is_reversed);
+    assert!(m.set_reverse(ids[0], false).is_ok());
+    assert!(!main_clips(&m)[0].is_reversed);
+    assert!(m.set_reverse(reversed.audio_clip.unwrap(), true).is_err());
+}
+
+#[test]
 fn speed_ramp_ripples_linked_video_and_audio_and_round_trips_history_and_project_file() {
     let (m, d, ids) = two_clips();
     let points = vec![SpeedRampKnot { position: 0.0, speed: 1.0 }, SpeedRampKnot { position: 1.0, speed: 2.0 }];
@@ -391,6 +431,90 @@ fn volume_mute_and_fades_round_trip() {
     assert_eq!((clip(&m, ids[0]).fade_in, clip(&m, ids[0]).fade_out), (0, 0));
     m.set_fades(ids[1], 0, 0).unwrap();
     assert_eq!(clip(&m, ids[1]).fade_out, 0);
+}
+
+#[test]
+fn track_gain_and_clip_ownership_distinguish_standalone_audio() {
+    let (m, d, _) = two_clips();
+    let audio_id = m.add_audio(vec![tone(&d, 2.0)]).unwrap()[0];
+    let ownership = m.clip_ownership(audio_id).unwrap();
+    assert_eq!(ownership.role, model::ClipRole::StandaloneAudio);
+    assert!(ownership.summary().contains("standalone audio"));
+
+    m.set_volume(audio_id, 1.5, false).unwrap();
+    assert!((clip(&m, audio_id).volume - 1.5).abs() < 1e-6);
+    m.set_track_volume(ownership.track_id, 0.5).unwrap();
+    let track = m.track_identities().unwrap().into_iter().find(|track| track.id == ownership.track_id).unwrap();
+    assert_eq!(track.role, model::TrackRole::StandaloneAudio);
+    assert!((track.volume_db + 6.020_599_913_279_624).abs() < 1e-9);
+    assert!((clip(&m, audio_id).volume - 1.5).abs() < 1e-6, "track gain does not rewrite clip gain");
+    assert!(m.set_track_volume(ownership.track_id, f64::NAN).is_err());
+}
+
+#[test]
+fn track_ownership_detach_strip_and_undo_preserve_video_audio_links() {
+    let (m, _d, ids) = two_clips();
+    let video_id = ids[0];
+    m.set_fades(video_id, SEC / 4, SEC / 4).unwrap();
+    let fade = FrameRate::FPS_30.snap(Tick(SEC / 4)).0;
+    let attached = m.linked_video_audio(video_id).unwrap().unwrap();
+    let video_owner = m.clip_ownership(video_id).unwrap();
+    let audio_owner = m.clip_ownership(attached.audio_clip_id).unwrap();
+    assert_eq!(video_owner.role, model::ClipRole::PrimaryVideo);
+    assert_eq!(audio_owner.role, model::ClipRole::AttachedAudio);
+    assert_eq!(audio_owner.owner_clip_id, Some(video_id));
+    assert_eq!(audio_owner.link_id, Some(attached.link_id));
+    assert!(audio_owner.summary().contains(&format!("video clip {video_id}")));
+
+    assert_eq!(m.detach_video_audio(video_id).unwrap(), attached.audio_clip_id);
+    let detached = m.linked_video_audio(video_id).unwrap().unwrap();
+    assert!(detached.audio_detached);
+    assert_eq!(detached.link_id, attached.link_id);
+    assert_ne!(detached.audio_track_id, attached.audio_track_id);
+    assert_eq!(m.clip_ownership(attached.audio_clip_id).unwrap().role, model::ClipRole::DetachedAudio);
+    assert_eq!((clip(&m, attached.audio_clip_id).fade_in, clip(&m, attached.audio_clip_id).fade_out), (fade, fade));
+    assert!(clip(&m, video_id).audio_detached);
+
+    m.undo();
+    assert!(!m.linked_video_audio(video_id).unwrap().unwrap().audio_detached);
+    m.redo();
+    assert!(m.linked_video_audio(video_id).unwrap().unwrap().audio_detached);
+
+    m.strip_video_audio(video_id).unwrap();
+    let stripped = clip(&m, video_id);
+    assert!(stripped.source_has_audio);
+    assert!(!stripped.has_audio);
+    assert!(stripped.audio_stripped);
+    assert_eq!(stripped.audio_clip, None);
+    m.undo();
+    let restored = clip(&m, video_id);
+    assert!(restored.has_audio);
+    assert!(!restored.audio_stripped);
+    assert!(restored.audio_clip.is_some());
+    assert_eq!((clip(&m, attached.audio_clip_id).fade_in, clip(&m, attached.audio_clip_id).fade_out), (fade, fade));
+}
+
+#[test]
+fn stripping_a_video_without_an_audio_stream_is_rejected() {
+    let d = tmp();
+    let m = MobileSession::new();
+    m.new_project("Still".into(), 1080, 1920, 30).unwrap();
+    let ids = m.add_media(vec![picture(&d)]).unwrap();
+    assert!(matches!(m.strip_video_audio(ids[0]), Err(MobileError::Command(_))));
+}
+
+#[test]
+fn audio_peak_markers_are_visible_bounded_and_undoable_as_one_edit() {
+    let (m, _, _) = two_clips();
+    let time = FrameRate::FPS_30.tick_of(15).0;
+    let ids = m.add_markers(vec![time, time, 2 * SEC], "Audio drop".into()).unwrap();
+    assert_eq!(ids.len(), 2, "duplicate snapped markers are combined");
+    let markers = &m.timeline().unwrap().markers;
+    assert_eq!(markers.len(), 2);
+    assert!(markers.iter().all(|marker| marker.name == "Audio drop" && marker.duration == 0));
+    m.undo();
+    assert!(m.timeline().unwrap().markers.is_empty());
+    assert!(m.add_markers(vec![m.timeline().unwrap().duration + 1], "Out of range".into()).is_err());
 }
 
 #[test]

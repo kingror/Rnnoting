@@ -54,15 +54,13 @@ class StartupInitializer(
         )
 
         // The optional public version lookup has strict timeouts and does not fail offline startup.
-        val engineResult: Result<Engine> = pacedStage(0.70f, 0.86f, "Loading engines...", 2_250L) {
-            runCatching {
+        data class EngineAndRecent(val engine: Result<Engine>, val projects: List<ProjectEntry>)
+        val loaded = pacedStage(0.70f, 1f, "Loading engines...", 4_500L) {
+            val engineResult = runCatching {
                 System.loadLibrary("rorn_android")
                 (app as RornApplication).engine.await().getOrThrow()
             }
-        }
-
-        val recent = pacedStage(0.86f, 1f, "Loading app resources...", 2_250L) {
-            withContext(Dispatchers.IO) {
+            val recent = withContext(Dispatchers.IO) {
                 indexRecentMedia(app)
                 projects.list().also { projectList ->
                     projectList.take(6).forEach { project ->
@@ -72,12 +70,14 @@ class StartupInitializer(
                     }
                 }
             }
+            EngineAndRecent(engineResult, recent)
         }
 
+        val engineResult = loaded.engine
         update(1f, if (engineResult.isSuccess) "Ready" else "Engine unavailable")
         StartupResult(
             engine = engineResult.getOrNull(),
-            projects = recent,
+            projects = loaded.projects,
             engineError = engineResult.exceptionOrNull()?.userMessage,
         )
     }

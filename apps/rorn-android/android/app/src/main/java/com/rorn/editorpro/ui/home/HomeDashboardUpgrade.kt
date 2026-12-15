@@ -54,7 +54,7 @@ fun HomeDashboardUpgrade(vm: AppViewModel) {
                 subtitle = "Choose aspect",
                 tag = "new_blank_project",
                 modifier = Modifier.weight(1f),
-            ) { vm.newProject(NewProject.Blank) }
+            ) { vm.blankCanvasChooser = true }
             HeroActionCard(
                 glyph = LucideIcons.AudioLines.glyph(),
                 title = "Extract Audio",

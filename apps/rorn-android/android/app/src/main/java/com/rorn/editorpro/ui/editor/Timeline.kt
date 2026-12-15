@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
@@ -225,7 +226,12 @@ fun Timeline(ed: EditorController, modifier: Modifier = Modifier, compact: Boole
             TrackLaneContainer(
                 ed = ed,
                 laneData = laneData,
-                modifier = Modifier.align(Alignment.TopStart),
+                scrollRange = (geo.total - geo.area).coerceAtLeast(0f),
+                onVerticalScroll = { dy ->
+                    val range = (geo.total - geo.area).coerceAtLeast(0f)
+                    scrollY = (scrollY + dy).coerceIn(-range, range)
+                },
+                modifier = Modifier.align(Alignment.TopStart).fillMaxHeight(),
             )
             // the add-media button, at the right end of the main track
             val mainTop = geo.mainTop
@@ -494,13 +500,23 @@ private fun DrawScope.drawTimeline(g: Geometry, ed: EditorController, measurer: 
                 val tr = g.t.transitions.firstOrNull { it.track == lane.track && it.from == from?.id && it.to == to?.id }
                 val selected = tr != null && tr.id == ed.timeline?.selectedTransition
                 drawRoundRect(Fc.TransitionMark, r.topLeft, r.size, CornerRadius(4 * dp))
-                drawRoundRect(if (selected) Color.White else Fc.TransitionMark, r.topLeft, r.size, CornerRadius(4 * dp), style = Stroke(1 * dp))
+                drawRoundRect(if (selected) Fc.Accent else Fc.TransitionMark, r.topLeft, r.size, CornerRadius(4 * dp), style = Stroke(1 * dp))
                 val icon = if (tr != null) Glyphs.Transition else Glyphs.NoTransition
                 val s = 16 * dp
                 withTransform({ translate(r.center.x - s / 2, r.center.y - s / 2) }) {
                     (icon as com.rorn.editorpro.ui.Glyph.Drawn).draw(this.drawContextScope(s), Color.White)
                 }
             }
+        }
+        for (marker in g.t.markers) {
+            val x = g.x(marker.start)
+            if (x !in -2f * dp..size.width + 2f * dp) continue
+            drawRect(Color(0xFFFFC857), Offset(x - dp, g.rulerH), Size(2f * dp, size.height - g.rulerH))
+        }
+        for (time in ed.suggestedAudioMarkers) {
+            val x = g.x(time)
+            if (x !in -2f * dp..size.width + 2f * dp) continue
+            drawRect(Fc.Accent.copy(alpha = 0.9f), Offset(x - dp, g.rulerH), Size(2f * dp, size.height - g.rulerH))
         }
         // the moving clip's ghost
         if (move != null) {
@@ -522,7 +538,7 @@ private fun DrawScope.drawTimeline(g: Geometry, ed: EditorController, measurer: 
         // from just above the lanes to the timeline's bottom edge (a canvas doesn't clip)
         val top = g.rulerH - 4 * dp
         drawRect(Color.Black.copy(alpha = 0.5f), Offset(g.centerX - 1 * dp, top), Size(3 * dp, size.height - top))
-        drawRect(Color.White, Offset(g.centerX - 0.5f * dp, top), Size(1 * dp, size.height - top))
+        drawRect(Fc.Accent, Offset(g.centerX - 0.5f * dp, top), Size(1 * dp, size.height - top))
     }
 }
 
@@ -535,7 +551,7 @@ private fun DrawScope.drawCaption(c: CaptionInfo, r: Rect, selected: Boolean, dp
         drawText(lay, topLeft = Offset(max(r.left, 0f) + 6 * dp, r.top + (r.height - lay.size.height) / 2f))
     }
     if (selected) {
-        drawRoundRect(Color.White, r.topLeft + Offset(dp, dp), Size(r.width - 2 * dp, r.height - 2 * dp), corner, style = Stroke(2 * dp))
+        drawRoundRect(Fc.Accent, r.topLeft + Offset(dp, dp), Size(r.width - 2 * dp, r.height - 2 * dp), corner, style = Stroke(2 * dp))
     } else {
         drawRoundRect(colors.ring, r.topLeft + Offset(0.5f * dp, 0.5f * dp), Size(r.width - dp, r.height - dp), corner, style = Stroke(1 * dp))
     }
@@ -649,8 +665,8 @@ private fun DrawScope.drawClip(
     }
     if (selected) {
         val hw = 12 * dp
-        drawRect(Color.White, Offset(r.left, r.top), Size(r.width, 2 * dp))
-        drawRect(Color.White, Offset(r.left, r.bottom - 2 * dp), Size(r.width, 2 * dp))
+        drawRect(Fc.Accent, Offset(r.left, r.top), Size(r.width, 2 * dp))
+        drawRect(Fc.Accent, Offset(r.left, r.bottom - 2 * dp), Size(r.width, 2 * dp))
         drawHandle(Rect(r.left - hw, r.top, r.left, r.bottom), left = true, dp)
         drawHandle(Rect(r.right, r.top, r.right + hw, r.bottom), left = false, dp)
         if (lane.kind == LaneKind.MAIN || c.kind == ClipKind.TEXT) {
@@ -681,7 +697,7 @@ private fun DrawScope.drawHandle(r: Rect, left: Boolean, dp: Float) {
             ),
         )
     }
-    drawPath(path, Color.White)
+    drawPath(path, Fc.Accent)
     val gh = min(20 * dp, r.height * 0.5f)
     drawRoundRect(Fc.Grip, Offset(r.center.x - 1.5f * dp, r.center.y - gh / 2), Size(3 * dp, gh), CornerRadius(1.5f * dp))
 }
@@ -750,7 +766,7 @@ private fun DrawScope.drawRuler(g: Geometry, ed: EditorController, measurer: and
         t += stepTicks
     }
     // the playhead's time, centred on a black box
-    val now = timecode(ed.playhead, ed.rateNum, ed.rateDen, Color.White, true)
+    val now = timecode(ed.playhead, ed.rateNum, ed.rateDen, Fc.Title, true)
     val nowLay = measurer.measure(now, TextStyle(fontFamily = Inter, fontSize = 14.sp, fontFeatureSettings = "tnum"))
     val nx = g.centerX - nowLay.size.width / 2f
     val pad = 4 * dp

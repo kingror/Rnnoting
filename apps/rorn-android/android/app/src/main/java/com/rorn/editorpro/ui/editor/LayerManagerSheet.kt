@@ -2,18 +2,14 @@ package com.rorn.editorpro.ui.editor
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,33 +33,35 @@ fun LayerManagerSheet(ed: EditorController, close: () -> Unit, modifier: Modifie
         .sortedByDescending { it.zIndex }
 
     ToolPanel("Layer manager", close, modifier, tag = "layer_manager_sheet") {
-        LazyColumn(
-            Modifier.fillMaxWidth().heightIn(max = 320.dp).padding(horizontal = 12.dp),
-        ) {
-            items(lanes, key = { it.track }) { lane ->
-                val label = if (lane.clips.any { it.kind == com.rorn.editorpro.core.ClipKind.TEXT }) {
-                    "T${lane.index} · TITLE"
-                } else {
-                    "V${lane.index + 1} · OVERLAY"
-                }
-                Row(
-                    Modifier.fillMaxWidth().padding(vertical = 5.dp)
-                        .clip(RoundedCornerShape(12.dp)).background(Fc.Raised)
-                        .padding(10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(
-                        Modifier.size(36.dp).clip(RoundedCornerShape(9.dp)).background(Fc.Accent.copy(alpha = 0.12f)),
-                        contentAlignment = Alignment.Center,
+        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+            if (lanes.isEmpty()) {
+                Text("No overlay or title tracks yet.", style = FcType.BodySmall, color = Fc.Secondary)
+            } else {
+                lanes.forEach { lane ->
+                    val label = if (lane.clips.any { it.kind == com.rorn.editorpro.core.ClipKind.TEXT }) {
+                        "T${lane.index} · TITLE"
+                    } else {
+                        "V${lane.index.toLong() + 1} · OVERLAY"
+                    }
+                    Row(
+                        Modifier.fillMaxWidth().padding(vertical = 5.dp)
+                            .clip(RoundedCornerShape(12.dp)).background(Fc.Raised)
+                            .padding(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        GlyphIcon(LucideIcons.Layers.glyph(), Fc.AccentLight, size = 20.dp)
+                        Box(
+                            Modifier.size(36.dp).clip(RoundedCornerShape(9.dp)).background(Fc.Accent.copy(alpha = 0.12f)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            GlyphIcon(LucideIcons.Layers.glyph(), Fc.AccentLight, size = 20.dp)
+                        }
+                        Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
+                            Text(label, style = FcType.Label, color = Fc.Title)
+                            Text("${Math.round(lane.opacity * 100)}% · ${lane.blendMode}", style = FcType.Caption, color = Fc.Secondary)
+                        }
+                        TrackOrderButton("Move up", lane.zIndex < Int.MAX_VALUE) { ed.setTrackOrder(lane.track, lane.zIndex.saturatingPlusOne()) }
+                        TrackOrderButton("Move down", lane.zIndex > Int.MIN_VALUE) { ed.setTrackOrder(lane.track, lane.zIndex.saturatingMinusOne()) }
                     }
-                    Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
-                        Text(label, style = FcType.Label, color = Fc.Title)
-                        Text("${Math.round(lane.opacity * 100)}% · ${lane.blendMode}", style = FcType.Caption, color = Fc.Secondary)
-                    }
-                    TrackOrderButton("Move up") { ed.setTrackOrder(lane.track, lane.zIndex + 1) }
-                    TrackOrderButton("Move down") { ed.setTrackOrder(lane.track, lane.zIndex - 1) }
                 }
             }
         }
@@ -72,13 +70,16 @@ fun LayerManagerSheet(ed: EditorController, close: () -> Unit, modifier: Modifie
 }
 
 @Composable
-private fun TrackOrderButton(label: String, onClick: () -> Unit) {
+private fun TrackOrderButton(label: String, enabled: Boolean, onClick: () -> Unit) {
     Box(
         Modifier.padding(start = 4.dp).height(36.dp).clip(RoundedCornerShape(9.dp))
-            .background(Fc.Chip).clickable(role = Role.Button, onClick = onClick)
+            .background(if (enabled) Fc.Chip else Fc.Raised).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, style = FcType.Badge, color = Fc.Body)
+        Text(label, style = FcType.Badge, color = if (enabled) Fc.Body else Fc.Detail)
     }
 }
+
+private fun Int.saturatingPlusOne() = if (this == Int.MAX_VALUE) this else this + 1
+private fun Int.saturatingMinusOne() = if (this == Int.MIN_VALUE) this else this - 1

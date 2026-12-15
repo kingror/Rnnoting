@@ -37,7 +37,7 @@ import org.json.JSONArray
 
 @Composable
 fun ProxyPanel(ed: EditorController, close: () -> Unit, modifier: Modifier = Modifier) {
-    var proxiesEnabled by remember(ed.proxiesEnabled) { mutableStateOf(ed.proxiesEnabled) }
+    var proxiesEnabled by remember(ed.proxyEnabledState) { mutableStateOf(ed.proxyEnabledState) }
     var progress by remember { mutableFloatStateOf(0f) }
     var statusText by remember { mutableStateOf("Ready") }
 

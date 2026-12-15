@@ -33,8 +33,8 @@ fun ColorCurveEditor(ed: EditorController, close: () -> Unit, modifier: Modifier
             curve(Color(0xFFFF5A5A))
             curve(Color(0xFF5AFF87))
             curve(Color(0xFF5AAFFF))
-            drawLine(Color.White.copy(alpha = 0.6f), Offset(w * 0.5f, 0f), Offset(w * 0.5f, h), 1.dp.toPx())
-            drawLine(Color.White.copy(alpha = 0.6f), Offset(0f, h * 0.5f), Offset(w, h * 0.5f), 1.dp.toPx())
+            drawLine(Fc.Hairline, Offset(w * 0.5f, 0f), Offset(w * 0.5f, h), 1.dp.toPx())
+            drawLine(Fc.Hairline, Offset(0f, h * 0.5f), Offset(w, h * 0.5f), 1.dp.toPx())
         }
     }
 }

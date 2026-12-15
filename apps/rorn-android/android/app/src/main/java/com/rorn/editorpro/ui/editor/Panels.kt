@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -76,6 +77,7 @@ fun EditorPanel(ed: EditorController, panel: Panel, modifier: Modifier = Modifie
     when (panel) {
         Panel.Speed -> clip?.let { SpeedPanel(ed, it, close, modifier) }
         Panel.SpeedRamp -> clip?.let { SpeedRampSheet(ed, it, close, modifier) }
+        Panel.Trim -> clip?.let { TrimPanel(ed, it, close, modifier) }
         Panel.Volume -> clip?.let { VolumePanel(ed, it, close, modifier) }
         Panel.Fade -> clip?.let { FadePanel(ed, it, close, modifier) }
         Panel.Opacity -> clip?.let { OpacityPanel(ed, it, close, modifier) }
@@ -84,6 +86,7 @@ fun EditorPanel(ed: EditorController, panel: Panel, modifier: Modifier = Modifie
         is Panel.Transitions -> TransitionPanel(ed, panel, close, modifier)
         Panel.AspectRatio -> AspectPanel(ed, close, modifier)
         Panel.TextStyle -> clip?.let { TextStylePanel(ed, it, close, modifier) }
+        Panel.Watermark -> WatermarkPanel(ed, close, modifier)
         Panel.Voiceover -> VoiceoverPanel(ed, close, modifier)
         Panel.Captions -> CaptionsPanel(ed, close, modifier)
         is Panel.Speech -> SpeechPanel(ed, panel, close, modifier)
@@ -97,13 +100,15 @@ fun EditorPanel(ed: EditorController, panel: Panel, modifier: Modifier = Modifie
         Panel.ColorWheels -> ColorWheelsPanel(ed, close, modifier)
         Panel.ColorCurves -> ColorCurveEditor(ed, close, modifier)
         Panel.LutBrowser -> LutBrowserPanel(ed, close, modifier)
+        Panel.ColorGrading -> ColorGradingPanel(ed, close, modifier)
         Panel.Proxy -> ProxyPanel(ed, close, modifier)
         Panel.AudioDucking -> AudioDuckingPanel(ed, close, modifier)
+        Panel.EditorSettings -> EditorSettingsPanel(ed, close, modifier)
         Panel.ScopeOverlay -> {}
         is Panel.TextInput -> {}
     }
     // a panel whose clip went away closes
-    val standalone = panel is Panel.Transitions || panel == Panel.AspectRatio || panel == Panel.Voiceover || panel is Panel.TextInput || panel == Panel.Captions || panel is Panel.Speech || panel == Panel.AudioPicker || panel == Panel.LayerManager || panel == Panel.BlendMode || panel == Panel.Keyframes || panel == Panel.BezierEditor || panel == Panel.ChromaKey || panel == Panel.Masking || panel == Panel.ColorWheels || panel == Panel.ColorCurves || panel == Panel.LutBrowser || panel == Panel.ScopeOverlay || panel == Panel.Proxy || panel == Panel.AudioDucking
+    val standalone = panel is Panel.Transitions || panel == Panel.AspectRatio || panel == Panel.Voiceover || panel is Panel.TextInput || panel == Panel.Captions || panel is Panel.Speech || panel == Panel.AudioPicker || panel == Panel.LayerManager || panel == Panel.BlendMode || panel == Panel.Keyframes || panel == Panel.BezierEditor || panel == Panel.ChromaKey || panel == Panel.Masking || panel == Panel.ColorWheels || panel == Panel.ColorCurves || panel == Panel.LutBrowser || panel == Panel.ColorGrading || panel == Panel.Trim || panel == Panel.ScopeOverlay || panel == Panel.Proxy || panel == Panel.AudioDucking || panel == Panel.Watermark || panel == Panel.EditorSettings
     if (clip == null && !standalone) {
         LaunchedEffect(Unit) { ed.panel = null }
     }
@@ -113,6 +118,59 @@ fun EditorPanel(ed: EditorController, panel: Panel, modifier: Modifier = Modifie
 private val SPEEDS = doubleArrayOf(0.1, 1.0, 2.0, 5.0, 10.0)
 
 @Composable
+private fun TrimPanel(ed: EditorController, c: ClipInfo, close: () -> Unit, modifier: Modifier) {
+    ToolPanel("Trim", close, modifier, tag = "trim_panel") {
+        Row(
+            Modifier.fillMaxWidth().padding(24.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            listOf("Start -" to true, "Start +" to true, "End -" to false, "End +" to false).forEachIndexed { index, (label, head) ->
+                val sign = if (index == 1 || index == 3) 1 else -1
+                Box(
+                    Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(10.dp)).background(Fc.Raised)
+                        .clickable(role = Role.Button) { ed.trim(c.id, head, sign * ed.frameTicks) },
+                    contentAlignment = Alignment.Center,
+                ) { Text(label, style = FcType.Caption, color = Fc.Body) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ColorGradingPanel(ed: EditorController, close: () -> Unit, modifier: Modifier) {
+    LaunchedEffect(ed.selectedClip?.id) { ed.applyLumetri() }
+    val parameters = listOf(
+        "exposure" to "Exposure",
+        "contrast" to "Contrast",
+        "saturation" to "Saturation",
+        "temperature" to "Temperature",
+        "tint" to "Tint",
+        "highlights" to "Highlights",
+        "shadows" to "Shadows",
+        "vignette" to "Vignette",
+    )
+    ToolPanel("Color grading", close, modifier, tag = "color_grading_panel") {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+            for ((param, label) in parameters) {
+                var value by remember(param) { mutableFloatStateOf(0f) }
+                SliderRow(label, "%+.0f".format(value * 100f)) {
+                    FcSlider(
+                        fraction = ((value + 1f) / 2f).coerceIn(0f, 1f),
+                        onChange = { fraction ->
+                            value = fraction * 2f - 1f
+                            ed.setLumetriParam(param, value.toDouble())
+                        },
+                        description = label,
+                        tag = "color_$param",
+                    )
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+        }
+    }
+}
+
+@Composable
 private fun SpeedPanel(ed: EditorController, c: ClipInfo, close: () -> Unit, modifier: Modifier) {
     var speed by remember(c.id, c.speed) { mutableDoubleStateOf(c.speed) }
     ToolPanel(
@@ -120,6 +178,26 @@ private fun SpeedPanel(ed: EditorController, c: ClipInfo, close: () -> Unit, mod
         actions = { PanelAction(LucideIcons.Undo2.glyph(), "Reset speed", { speed = 1.0; ed.setSpeed(1.0, true) }) },
     ) {
         Spacer(Modifier.height(4.dp))
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = FcSize.PanelPadding),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            listOf(0.5, 1.0, 1.25, 1.5, 2.0).forEach { preset ->
+                val selected = kotlin.math.abs(speed - preset) < 0.001
+                Box(
+                    Modifier.weight(1f).height(36.dp).clip(RoundedCornerShape(10.dp))
+                        .background(if (selected) Fc.Accent else Fc.Raised)
+                        .clickable(role = Role.Button) {
+                            speed = preset
+                            ed.setSpeed(preset, true)
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("${preset}x", style = FcType.Caption, color = if (selected) Fc.Black else Fc.Body)
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
         Text(TimelineMath.speedLabel(speed), style = FcType.Value, color = Fc.Secondary, textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth().padding(horizontal = FcSize.PanelPadding))
         Spacer(Modifier.height(8.dp))
         Row(Modifier.fillMaxWidth().padding(horizontal = FcSize.PanelPadding + 4.dp)) {
@@ -267,7 +345,9 @@ private fun LookPanel(ed: EditorController, c: ClipInfo, filters: Boolean, close
     val current = if (filters) c.filter else c.effect
     val default = if (filters) 100.0 else 50.0
     var amount by remember(c.id, current) { mutableDoubleStateOf(if (filters) c.filterAmount.takeIf { current.isNotEmpty() } ?: 100.0 else c.effectAmount.takeIf { current.isNotEmpty() } ?: 50.0) }
-    val renderer by produceState<com.rorn.editorpro.core.Renderer?>(null, ed.timeline?.revision) { value = runCatching { ed.engine.command { renderer() } }.getOrNull() }
+    val renderer by produceState<com.rorn.editorpro.core.Renderer?>(null, ed.timeline?.revision, ed.settings.decoderMode) {
+        value = runCatching { ed.engine.command { rendererWithMode(ed.settings.decoderMode) } }.getOrNull()
+    }
     val time = ed.playhead.coerceIn(c.start, c.start + c.duration - ed.frameTicks)
     fun apply(id: String, a: Double, merge: Boolean) = if (filters) ed.setFilter(id, a, merge) else ed.setEffect(id, a, merge)
     ToolPanel(
@@ -369,7 +449,9 @@ private fun TransitionPanel(ed: EditorController, panel: Panel.Transitions, clos
     }
     var seconds by remember(current?.id) { mutableDoubleStateOf(current?.let { it.duration.toDouble() / TPS } ?: 0.4) }
     val max by produceState(5.0, panel, t?.revision) { value = ed.maxTransition(panel.track, panel.from, panel.to).coerceAtLeast(0.1) }
-    val renderer by produceState<com.rorn.editorpro.core.Renderer?>(null, t?.revision) { value = runCatching { ed.engine.command { renderer() } }.getOrNull() }
+    val renderer by produceState<com.rorn.editorpro.core.Renderer?>(null, t?.revision, ed.settings.decoderMode) {
+        value = runCatching { ed.engine.command { rendererWithMode(ed.settings.decoderMode) } }.getOrNull()
+    }
     ToolPanel(
         title, close, modifier, tag = "transitions_panel_root",
         actions = {
@@ -448,12 +530,26 @@ private fun AspectPanel(ed: EditorController, close: () -> Unit, modifier: Modif
                             .size(w, h)
                             .clip(RoundedCornerShape(10.dp))
                             .background(Fc.Raised)
-                            .then(if (selected) Modifier.border(2.dp, androidx.compose.ui.graphics.Color.White, RoundedCornerShape(10.dp)) else Modifier),
+                            .then(if (selected) Modifier.border(2.dp, Fc.Accent, RoundedCornerShape(10.dp)) else Modifier),
                     )
                     Spacer(Modifier.height(8.dp))
                     Text("$n:$d", style = FcType.Header, color = if (selected) Fc.Title else Fc.Body)
                 }
             }
+            Spacer(Modifier.height(16.dp))
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                listOf("Fit", "Fill", "Crop").forEach { mode ->
+                    Box(
+                        Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(10.dp)).background(Fc.Raised)
+                            .clickable(role = Role.Button) { ed.setFraming(mode) },
+                        contentAlignment = Alignment.Center,
+                    ) { Text(mode, style = FcType.Caption, color = Fc.Body) }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
         }
     }
 }
